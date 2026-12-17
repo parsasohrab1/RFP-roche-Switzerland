@@ -43,9 +43,28 @@ No identifiable patient data belongs in this public repository. Use only data wi
 Roche's 2026 call seeks scalable solutions for standardised capture, interoperability and actionable insights in ophthalmology RWD. PDF proposal and 2-minute video due 31 December 2026. Official call: https://www.roche.com/stories/ophthalmology-network/ophtha-innovation-challenge
 
 ## Current maturity
-Software scaffold and synthetic-data workflow only. Public dataset ingestion and model training must be executed and evaluated by the project team; no model performance is claimed.
+The repository now includes a reproducible public IDRiD ingestion and image-model evaluation workflow. The official split was imported (413 training / 103 test images), and pixel, HOG, ordinal-HOG and feature-fusion experiments completed in GitHub Actions. This is still a research prototype, not a clinically validated medical device.
 
+## IDRiD fundus image experiments — measured results
 
-## IDRiD fundus feature-fusion experiment
+All four model families were evaluated on the same official 103-image test split. The measured holdout results were:
 
-An exploratory experiment combines CLAHE-enhanced green-channel HOG, local binary pattern texture histograms, and RGB color histograms/statistics with a class-weighted SVC. Model selection uses three-fold stratified cross-validation on the 413-image official training split only. The official 103-image test split is deliberately not loaded or evaluated by this experiment, avoiding repeated holdout-driven tuning. Results are research-only and are not clinical performance evidence.
+| Experiment | Training-only CV macro-F1 (where applicable) | Holdout accuracy | Holdout balanced accuracy | Holdout macro-F1 |
+|---|---:|---:|---:|---:|
+| Flattened RGB + logistic regression | — | 0.2136 | 0.2040 | 0.1563 |
+| HOG + LinearSVC | 0.3098 | 0.2136 | 0.2040 | 0.1563 |
+| Ordinal HOG + LinearSVC | 0.3095 | 0.2136 | 0.2040 | 0.1563 |
+| CLAHE/HOG + LBP + RGB feature-fusion SVC | 0.3345 | 0.2136 | 0.2040 | 0.1563 |
+
+The HOG and ordinal-HOG models produced predictions identical to the pixel baseline on this holdout. The feature-fusion model's training-only CV score is higher, but its official holdout metrics did not improve. The no-DR and mild-DR classes had zero F1 on the holdout for the reported baseline predictions. Therefore, these experiments provide no evidence of useful grading performance.
+
+**Validation boundary:** the official holdout has already been used for these comparisons. Do not use it for further hyperparameter tuning, threshold selection or model selection. The identical holdout metrics are a warning signal requiring independent replication, not a reason to claim model equivalence or clinical validity.
+
+## Next validation requirements
+1. Freeze these experiments and preserve the current results as a negative/limited baseline.
+2. Obtain a separately governed external retinal-image cohort with compatible grading labels and documented image-use permissions.
+3. Secure patient-level identifiers or reliable grouping metadata for leakage-resistant patient-level splits; site-level grouping is also needed for transportability assessment.
+4. Predefine class-wise sensitivity, specificity, macro-F1, calibration, confidence intervals and referral/abstention criteria before evaluating the external cohort.
+5. Perform subgroup and image-quality analyses, independent clinical adjudication, prospective workflow evaluation and regulatory/privacy review before any intended clinical use.
+
+No diagnosis, triage, treatment or patient-level decision may be based on these models.
