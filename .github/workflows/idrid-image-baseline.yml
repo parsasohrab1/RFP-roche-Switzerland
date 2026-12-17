@@ -1,10 +1,11 @@
-name: IDRiD Real Image Baseline
+name: IDRiD Real Image Baselines
 on:
   push:
     branches: [main]
     paths:
       - "scripts/import_idrid_hf.py"
       - "scripts/train_idrid_image_baseline.py"
+      - "scripts/train_idrid_hog_svm.py"
       - "requirements.txt"
       - ".github/workflows/idrid-image-baseline.yml"
   workflow_dispatch:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,52 +25,69 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install data and ML dependencies
-        run: pip install "pandas>=2.2,<3" "pyarrow>=17,<24" "requests>=2.32,<3" "numpy>=1.26,<3" "scikit-learn>=1.5,<2" "Pillow>=10,<13" "joblib>=1.4,<2"
+        run: pip install "pandas>=2.2,<3" "pyarrow>=17,<24" "requests>=2.32,<3" "numpy>=1.26,<3" "scikit-learn>=1.5,<2" "Pillow>=10,<13" "joblib>=1.4,<2" "scikit-image>=0.24,<1"
       - name: Download official split metadata and extract fundus images
         run: python scripts/import_idrid_hf.py
-      - name: Train and evaluate image baseline on official holdout
+      - name: Train pixel baseline on official holdout
         run: python scripts/train_idrid_image_baseline.py
-      - name: Prepare tracked evaluation report
+      - name: Train HOG and RBF-SVM comparison on official split
+        run: python scripts/train_idrid_hog_svm.py
+      - name: Prepare tracked evaluation reports
         run: |
           mkdir -p reports
           cp artifacts/idrid/idrid_baseline_metrics.json reports/idrid-baseline-metrics.json
+          cp artifacts/idrid/idrid_hog_svm_metrics.json reports/idrid-hog-svm-metrics.json
           python - <<'PY'
           import json
           from pathlib import Path
-          m=json.loads(Path("reports/idrid-baseline-metrics.json").read_text())
-          v=m["metrics"]
+          base=json.loads(Path("reports/idrid-baseline-metrics.json").read_text())
+          hog=json.loads(Path("reports/idrid-hog-svm-metrics.json").read_text())
+          b=base["metrics"]
+          h=hog["metrics"]
           lines=[
-            "# IDRiD image baseline — evaluation report",
+            "# IDRiD image models — evaluation report",
             "",
-            "> Research baseline only. Not clinically validated and not for clinical use.",
+            "> Research experiments only. Not clinically validated and not for clinical use.",
             "",
-            f"- Dataset: {m['dataset']}",
-            f"- Split: {m['official_split']['train']} train / {m['official_split']['test']} test",
-            f"- Images loaded: {m['images_loaded']['train']} train / {m['images_loaded']['test']} test",
-            f"- Accuracy: {v['accuracy']:.4f}",
-            f"- Balanced accuracy: {v['balanced_accuracy']:.4f}",
-            f"- Macro-F1: {v['macro_f1']:.4f}",
+            "## Pixel logistic-regression baseline",
+            f"- Accuracy: {b['accuracy']:.4f}",
+            f"- Balanced accuracy: {b['balanced_accuracy']:.4f}",
+            f"- Macro-F1: {b['macro_f1']:.4f}",
             "",
-            "## Limitations",
-            *[f"- {x}" for x in m["limitations"]],
+            "## HOG + RBF-SVM",
+            f"- Training-only 3-fold CV macro-F1: {hog['selection']['best_cv_macro_f1']:.4f}",
+            f"- Holdout accuracy: {h['accuracy']:.4f}",
+            f"- Holdout balanced accuracy: {h['balanced_accuracy']:.4f}",
+            f"- Holdout macro-F1: {h['macro_f1']:.4f}",
             "",
+            "## HOG/SVM selected parameters",
+            f"- {hog['selection']['best_parameters']}",
+            "",
+            "## Validation limitations",
+            "- Official holdout contains 103 images; dataset is small and imbalanced.",
+            "- Patient/site identifiers are absent, so grouped validation is unavailable.",
+            "- No external cohort, calibration, prospective or subgroup fairness validation.",
+            "- Neither experiment is approved or intended for clinical diagnosis.",
+            "",
+            "Metrics are reported as measured. No improvement claim is made unless supported by the holdout results."
           ]
-          Path("reports/idrid-baseline-summary.md").write_text("\n".join(lines))
+          Path("reports/idrid-baseline-summary.md").write_text("\\n".join(lines), encoding="utf-8")
           PY
-      - name: Upload reproducible model and metrics
+      - name: Upload models and evaluation reports
         uses: actions/upload-artifact@v4
         with:
-          name: idrid-real-image-baseline
+          name: idrid-real-image-baselines
           path: |
             artifacts/idrid/
             data/processed/idrid_manifest.json
             reports/idrid-baseline-*
+            reports/idrid-hog-svm-metrics.json
           if-no-files-found: error
           retention-days: 30
-      - name: Publish evaluation metrics to main
+      - name: Publish measured metrics to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/idrid-baseline-metrics.json reports/idrid-baseline-summary.md
-          git diff --cached --quiet || git commit -m "Publish IDRiD real-image baseline evaluation"
+          git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-baseline-summary.md
+          git diff --cached --quiet || git commit -m "Publish IDRiD model comparison metrics"
           git push origin HEAD:main
