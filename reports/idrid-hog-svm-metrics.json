@@ -17,6 +17,11 @@
     "train": 413,
     "test": 103
   },
+  "comparison_to_pixel_baseline": {
+    "available": true,
+    "prediction_agreement": 1.0,
+    "identical_predictions": true
+  },
   "metrics": {
     "accuracy": 0.21359223300970873,
     "balanced_accuracy": 0.20397267206477734,
