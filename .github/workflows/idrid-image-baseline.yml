@@ -7,6 +7,7 @@ on:
       - "scripts/train_idrid_image_baseline.py"
       - "scripts/train_idrid_hog_svm.py"
       - "scripts/train_idrid_ordinal_svm.py"
+      - "scripts/train_idrid_feature_fusion_cv.py"
       - "requirements.txt"
       - ".github/workflows/idrid-image-baseline.yml"
   workflow_dispatch:
@@ -38,18 +39,22 @@ jobs:
         run: python scripts/train_idrid_hog_svm.py
       - name: Train ordinal HOG and LinearSVC comparison on official split
         run: python scripts/train_idrid_ordinal_svm.py
+      - name: Run fundus feature-fusion cross-validation on training split only
+        run: python scripts/train_idrid_feature_fusion_cv.py
       - name: Prepare tracked evaluation reports
         run: |
           mkdir -p reports
           cp artifacts/idrid/idrid_baseline_metrics.json reports/idrid-baseline-metrics.json
           cp artifacts/idrid/idrid_hog_svm_metrics.json reports/idrid-hog-svm-metrics.json
           cp artifacts/idrid/idrid_ordinal_svm_metrics.json reports/idrid-ordinal-svm-metrics.json
+          cp artifacts/idrid/idrid_fundus_feature_fusion_cv.json reports/idrid-fundus-feature-fusion-cv.json
           python - <<'PY'
           import json
           from pathlib import Path
           base=json.loads(Path("reports/idrid-baseline-metrics.json").read_text())
           hog=json.loads(Path("reports/idrid-hog-svm-metrics.json").read_text())
           ordinal=json.loads(Path("reports/idrid-ordinal-svm-metrics.json").read_text())
+          fusion=json.loads(Path("reports/idrid-fundus-feature-fusion-cv.json").read_text())
           b=base["metrics"]
           h=hog["metrics"]
           lines=[
@@ -77,6 +82,13 @@ jobs:
             f"- Holdout macro-F1: {ordinal['metrics']['macro_f1']:.4f}",
             f"- Prediction agreement with pixel baseline: {ordinal.get('comparison_to_pixel_baseline', {}).get('prediction_agreement', 'not available')}",
             "",
+            "## Fundus feature-fusion SVC (training-only CV; official test not evaluated)",
+            f"- Features: {fusion['feature_count']}",
+            f"- Best parameters: {fusion['selection']['best_parameters']}",
+            f"- 3-fold CV macro-F1: {fusion['selection']['best_cv_macro_f1']:.4f}",
+            f"- Fold macro-F1: {fusion['selection']['fold_macro_f1']}",
+            "- The official test split was intentionally not loaded or evaluated in this experiment.",
+            "",
             "## HOG/SVM selected parameters",
             f"- {hog['selection']['best_parameters']}",
             "",
@@ -100,13 +112,14 @@ jobs:
             reports/idrid-baseline-*
             reports/idrid-hog-svm-metrics.json
             reports/idrid-ordinal-svm-metrics.json
+            reports/idrid-fundus-feature-fusion-cv.json
           if-no-files-found: error
           retention-days: 30
       - name: Publish measured metrics to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-ordinal-svm-metrics.json reports/idrid-baseline-summary.md
+          git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-ordinal-svm-metrics.json reports/idrid-fundus-feature-fusion-cv.json reports/idrid-baseline-summary.md
           if ! git diff --cached --quiet; then
             git commit -m "Publish IDRiD model comparison metrics"
           fi
