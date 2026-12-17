@@ -30,7 +30,7 @@ jobs:
         run: python scripts/import_idrid_hf.py
       - name: Train pixel baseline on official holdout
         run: python scripts/train_idrid_image_baseline.py
-      - name: Train HOG and RBF-SVM comparison on official split
+      - name: Train HOG and LinearSVC comparison on official split
         run: python scripts/train_idrid_hog_svm.py
       - name: Prepare tracked evaluation reports
         run: |
@@ -54,7 +54,7 @@ jobs:
             f"- Balanced accuracy: {b['balanced_accuracy']:.4f}",
             f"- Macro-F1: {b['macro_f1']:.4f}",
             "",
-            "## HOG + RBF-SVM",
+            "## HOG + LinearSVC",
             f"- Training-only 3-fold CV macro-F1: {hog['selection']['best_cv_macro_f1']:.4f}",
             f"- Holdout accuracy: {h['accuracy']:.4f}",
             f"- Holdout balanced accuracy: {h['balanced_accuracy']:.4f}",
@@ -88,6 +88,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git rebase origin/main
           git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-baseline-summary.md
           git diff --cached --quiet || git commit -m "Publish IDRiD model comparison metrics"
           git push origin HEAD:main
