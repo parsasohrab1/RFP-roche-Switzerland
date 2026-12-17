@@ -18,3 +18,5 @@ email-validator>=2.2,<3
 reportlab>=4.2,<5
 # Optional model benchmark: pip install xgboost
 Pillow>=10,<13
+
+scikit-image>=0.24,<1
