@@ -68,3 +68,11 @@ The HOG and ordinal-HOG models produced predictions identical to the pixel basel
 5. Perform subgroup and image-quality analyses, independent clinical adjudication, prospective workflow evaluation and regulatory/privacy review before any intended clinical use.
 
 No diagnosis, triage, treatment or patient-level decision may be based on these models.
+
+
+## External validation planning
+
+- [External validation protocol](EXTERNAL_VALIDATION_PROTOCOL.md)
+- [Independent dataset assessment (BRSET)](DATASET_ASSESSMENT_BRSET.md)
+
+These documents are planning artifacts only. No external cohort has been evaluated; BRSET access remains subject to credentialing, CITI training, DUA, and institutional approval.
