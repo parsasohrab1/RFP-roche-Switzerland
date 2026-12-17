@@ -3,9 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - "scripts/import_idrid_hf.py"
-      - ".github/workflows/import-idrid.yml"
 permissions:
   contents: write
 jobs:
