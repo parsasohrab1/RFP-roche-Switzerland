@@ -25,6 +25,8 @@ Access and governance:
 
 Official access page states these requirements: https://physionet.org/content/brazilian-ophthalmological/1.0.2/
 
+**Important purpose limitation:** the current PhysioNet Credentialed Health Data License 1.5.0 states that the licensee may use the data solely for lawful scientific research and no other purpose. Therefore, do not treat BRSET access as authorization for commercial product development, commercial benchmarking, customer demonstrations, or sales/marketing claims. Before any use connected to a commercial Roche proposal or product, obtain written confirmation from PhysioNet/data-rights holders and institutional legal counsel that the precise activity is permitted; if not, use a separately licensed cohort. A credentialed login and signed DUA do not by themselves establish commercial-use permission. See the [license text](https://www.physionet.org/content/brazilian-ophthalmological/view-license/1.0.2/).
+
 ## 2. Dataset-specific validation design
 
 BRSET is independent of IDRiD by source and geography, but its three centers are all in São Paulo. It is therefore an external cohort, not a global multi-country validation.
