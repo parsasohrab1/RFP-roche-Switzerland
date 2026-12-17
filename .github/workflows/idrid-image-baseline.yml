@@ -73,7 +73,7 @@ jobs:
             "",
             "Metrics are reported as measured. No improvement claim is made unless supported by the holdout results."
           ]
-          Path("reports/idrid-baseline-summary.md").write_text("\\n".join(lines), encoding="utf-8")
+          Path("reports/idrid-baseline-summary.md").write_text("\n".join(lines), encoding="utf-8")
           PY
       - name: Upload models and evaluation reports
         uses: actions/upload-artifact@v4
