@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install "datasets>=2.19,<4" pandas
+      - run: pip install "pandas>=2.2,<3" "pyarrow>=17,<24" "requests>=2.32,<3"
       - name: Download IDRiD disease-grading source and export metadata
         run: python scripts/import_idrid_hf.py
       - name: Commit derived metadata only
