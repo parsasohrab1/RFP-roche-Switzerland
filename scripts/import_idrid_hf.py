@@ -25,7 +25,7 @@ for split,name in SHARDS.items():
     df["split"]=split; df["dataset"]="IDRiD"; df["patient_id"]=None; df["site_id"]=None; df["is_synthetic"]=False
     frames.append(df)
 meta=pd.concat(frames,ignore_index=True,sort=False)
-meta.to_csv(OUT/"idrid_metadata.csv",index=False)
+meta["source_record_id"] = meta["split"].astype(str) + ":" + meta.index.astype(str)\nmeta.to_csv(OUT/"idrid_metadata.csv",index=False)
 label_cols=[c for c in meta.columns if c.lower() in {"label","class_label","dr_grade","dme_grade"}]
 distribution={}
 for c in label_cols: distribution[c]=meta[c].value_counts(dropna=False).to_dict()
