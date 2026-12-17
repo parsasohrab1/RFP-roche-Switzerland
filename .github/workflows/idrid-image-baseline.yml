@@ -9,13 +9,16 @@ on:
       - ".github/workflows/idrid-image-baseline.yml"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   train:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -26,6 +29,33 @@ jobs:
         run: python scripts/import_idrid_hf.py
       - name: Train and evaluate image baseline on official holdout
         run: python scripts/train_idrid_image_baseline.py
+      - name: Prepare tracked evaluation report
+        run: |
+          mkdir -p reports
+          cp artifacts/idrid/idrid_baseline_metrics.json reports/idrid-baseline-metrics.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("reports/idrid-baseline-metrics.json").read_text())
+          v=m["metrics"]
+          lines=[
+            "# IDRiD image baseline — evaluation report",
+            "",
+            "> Research baseline only. Not clinically validated and not for clinical use.",
+            "",
+            f"- Dataset: {m['dataset']}",
+            f"- Split: {m['official_split']['train']} train / {m['official_split']['test']} test",
+            f"- Images loaded: {m['images_loaded']['train']} train / {m['images_loaded']['test']} test",
+            f"- Accuracy: {v['accuracy']:.4f}",
+            f"- Balanced accuracy: {v['balanced_accuracy']:.4f}",
+            f"- Macro-F1: {v['macro_f1']:.4f}",
+            "",
+            "## Limitations",
+            *[f"- {x}" for x in m["limitations"]],
+            "",
+          ]
+          Path("reports/idrid-baseline-summary.md").write_text("\n".join(lines))
+          PY
       - name: Upload reproducible model and metrics
         uses: actions/upload-artifact@v4
         with:
@@ -33,5 +63,13 @@ jobs:
           path: |
             artifacts/idrid/
             data/processed/idrid_manifest.json
+            reports/idrid-baseline-*
           if-no-files-found: error
           retention-days: 30
+      - name: Publish evaluation metrics to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/idrid-baseline-metrics.json reports/idrid-baseline-summary.md
+          git diff --cached --quiet || git commit -m "Publish IDRiD real-image baseline evaluation"
+          git push origin HEAD:main
