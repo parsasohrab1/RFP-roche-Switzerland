@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ophthabridge
+      POSTGRES_USER: ophtha
+      POSTGRES_PASSWORD: change-this-password
+    ports: ["5432:5432"]
+    volumes: [ophtha_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ophtha -d ophthabridge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      DATABASE_URL: postgresql+psycopg://ophtha:change-this-password@db:5432/ophthabridge
+      JWT_SECRET: replace-with-a-long-random-secret
+      ALLOW_BOOTSTRAP_ADMIN: "true"
+    ports: ["8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  ophtha_pg:
