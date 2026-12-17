@@ -1,1 +1,46 @@
-# RFP-roche-Switzerland
+# OphthaBridge AI — Roche Ophtha Innovation Challenge 2026
+
+**Track:** Optimising Data & Real-World Data Ecosystems (up to CHF 50,000; subject to Roche approval).  
+**Status:** Prototype foundation / proposal development. Not a clinically validated medical device.
+
+OphthaBridge AI is a privacy-first ophthalmology data quality, interoperability and longitudinal evidence platform. It standardises retinal imaging and clinical data, identifies missing/inconsistent records, and generates traceable cohort-level RWE. It does not replace ophthalmologists or independently diagnose DME.
+
+## Scope
+- FastAPI backend and responsive browser UI.
+- Synthetic data generator clearly labelled as synthetic.
+- Reproducible ingestion adapters for public research datasets and open health indicators.
+- Data quality, cohort coverage and missingness analytics.
+- Baseline ML pipeline with reproducible evaluation.
+- Model cards, dataset provenance, limitations and audit trail.
+
+## Data sources
+- IDRiD: https://idrid.grand-challenge.org/Data/ (516 graded fundus images; annotations; CC BY 4.0 as stated by dataset host). Download under dataset terms; no images redistributed here.
+- WHO Global Health Observatory API: https://www.who.int/data/gho/info/gho-odata-api
+- World Bank API: https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api-documentation
+- Synthetic records are generated locally and never represented as patient data.
+
+## Run
+```bash
+pip install -r requirements.txt
+python scripts/generate_synthetic.py
+uvicorn app.main:app --reload
+```
+Open http://127.0.0.1:8000. API docs: /docs.
+
+## Train baseline
+```bash
+python scripts/train_baseline.py --input data/processed/synthetic_cohort.csv
+```
+Research demonstration only. Do not use outputs for diagnosis, treatment, triage or patient-level decisions.
+
+## Coverage optimisation
+Coverage is measured as completeness of required fields and modality availability, stratified by site and subgroup. The system reports denominators and missingness; it never fabricates values to inflate coverage. Imputation is confined to model-development experiments and separately flagged.
+
+## Governance
+No identifiable patient data belongs in this public repository. Use only data with documented lawful access, consent/waiver where required, data-use permissions and de-identification. Before clinical deployment: ethics approval, DPIA, DPA, security review, prospective validation and applicable regulatory assessment.
+
+## Challenge fit
+Roche's 2026 call seeks scalable solutions for standardised capture, interoperability and actionable insights in ophthalmology RWD. PDF proposal and 2-minute video due 31 December 2026. Official call: https://www.roche.com/stories/ophthalmology-network/ophtha-innovation-challenge
+
+## Current maturity
+Software scaffold and synthetic-data workflow only. Public dataset ingestion and model training must be executed and evaluated by the project team; no model performance is claimed.
