@@ -4,7 +4,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/"data"/"processed"
-app=FastAPI(title="OphthaBridge AI",version="0.1.0",description="Research-only ophthalmology RWD quality platform.")
+app=FastAPI(title="OphthaBridge AI",version="0.2.0",description="Research-only ophthalmology RWD quality platform.")
+from app.security import router as auth_router
+app.include_router(auth_router)
 app.mount("/static",StaticFiles(directory=str(ROOT/"static")),name="static")
 @app.get("/",response_class=HTMLResponse)
 def home(): return (ROOT/"static"/"index.html").read_text(encoding="utf-8")
