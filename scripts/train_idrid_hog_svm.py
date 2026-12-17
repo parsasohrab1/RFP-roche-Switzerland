@@ -52,6 +52,19 @@ def image_features(frame, image_dir, size=64):
     return np.asarray(features, dtype=np.float32), np.asarray(labels, dtype=np.int64)
 
 
+def pixel_features(frame, image_dir, size=64):
+    """Build the same flattened RGB representation used by the pixel baseline."""
+    features = []
+    for row in frame.itertuples(index=False):
+        path = image_dir / Path(str(row.image_path)).name
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        with Image.open(path) as image:
+            image = image.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
+            features.append((np.asarray(image, dtype=np.float32) / 255.0).reshape(-1))
+    return np.asarray(features, dtype=np.float32)
+
+
 def main():
     metadata = pd.read_csv(ROOT / "data/processed/idrid_metadata.csv")
     image_dir = ROOT / "data/raw/idrid/images"
@@ -81,6 +94,16 @@ def main():
     )
     search.fit(X_train, y_train)
     predictions = search.predict(X_test)
+    baseline_path = ROOT / "artifacts/idrid/idrid_logistic_baseline.joblib"
+    baseline_comparison = {"available": False}
+    if baseline_path.is_file():
+        pixel_model = joblib.load(baseline_path)
+        pixel_predictions = pixel_model.predict(pixel_features(test, image_dir))
+        baseline_comparison = {
+            "available": True,
+            "prediction_agreement": float(np.mean(predictions == pixel_predictions)),
+            "identical_predictions": bool(np.array_equal(predictions, pixel_predictions)),
+        }
     metrics = {
         "dataset": "IDRiD disease-grading",
         "model": "HOG (64x64 grayscale) + StandardScaler + class-weighted LinearSVC",
@@ -92,6 +115,7 @@ def main():
         },
         "official_split": {"train": len(train), "test": len(test)},
         "images_loaded": {"train": len(X_train), "test": len(X_test)},
+        "comparison_to_pixel_baseline": baseline_comparison,
         "metrics": {
             "accuracy": float(accuracy_score(y_test, predictions)),
             "balanced_accuracy": float(balanced_accuracy_score(y_test, predictions)),
