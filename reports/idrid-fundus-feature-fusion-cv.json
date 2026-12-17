@@ -1,0 +1,37 @@
+{
+  "dataset": "IDRiD disease-grading",
+  "model": "CLAHE green-channel HOG + LBP + RGB histograms/statistics + class-weighted SVC",
+  "evaluation_scope": "OFFICIAL TRAIN SPLIT ONLY; official test split was not loaded or evaluated",
+  "training_images": 413,
+  "feature_count": 4429,
+  "class_distribution": {
+    "a_noDR": 134,
+    "b_mildDR": 20,
+    "c_moderateDR": 136,
+    "d_severeDR": 74,
+    "e_proDR": 49
+  },
+  "selection": {
+    "method": "3-fold stratified cross-validation within official training split only",
+    "scoring": "macro_f1",
+    "best_parameters": {
+      "svc__C": 0.1,
+      "svc__gamma": "scale",
+      "svc__kernel": "linear"
+    },
+    "best_cv_macro_f1": 0.3345216815329202,
+    "fold_macro_f1": [
+      0.3223116405397891,
+      0.35958709651031107,
+      0.32166630754866044
+    ],
+    "std_fold_macro_f1": 0.02170968412158425
+  },
+  "limitations": [
+    "Research experiment only; not clinically validated or intended for clinical use.",
+    "Only 413 training images; minority grade has few samples.",
+    "No patient/site identifiers; grouped validation cannot be performed.",
+    "No external cohort, calibration, prospective or subgroup fairness validation.",
+    "The official test split was intentionally not evaluated in this experiment."
+  ]
+}

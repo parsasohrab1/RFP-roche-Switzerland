@@ -22,6 +22,13 @@
 - Holdout macro-F1: 0.1563
 - Prediction agreement with pixel baseline: 1.0
 
+## Fundus feature-fusion SVC (training-only CV; official test not evaluated)
+- Features: 4429
+- Best parameters: {'svc__C': 0.1, 'svc__gamma': 'scale', 'svc__kernel': 'linear'}
+- 3-fold CV macro-F1: 0.3345
+- Fold macro-F1: [0.3223116405397891, 0.35958709651031107, 0.32166630754866044]
+- The official test split was intentionally not loaded or evaluated in this experiment.
+
 ## HOG/SVM selected parameters
 - {'svm__C': 0.01}
 
