@@ -1,0 +1,28 @@
+name: Import IDRiD metadata
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  import-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "pandas>=2.2,<3" "pyarrow>=17,<24" "requests>=2.32,<3"
+      - name: Download IDRiD disease-grading source and export metadata
+        run: python scripts/import_idrid_hf.py
+      - name: Commit derived metadata only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/processed/idrid_metadata.csv data/processed/idrid_manifest.json
+          git diff --cached --quiet || git commit -m "Import IDRiD grading metadata and provenance"
+          git push origin HEAD:main
