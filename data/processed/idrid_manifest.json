@@ -1,0 +1,54 @@
+{
+  "dataset": "amin-nejad/idrid-disease-grading",
+  "original_source": "https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid",
+  "retrieval_mirror": "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading",
+  "parquet_api": "https://huggingface.co/api/datasets/amin-nejad/idrid-disease-grading/parquet",
+  "license": "CC-BY-4.0 as declared by mirror; verify original terms before redistribution",
+  "rows": 516,
+  "expected_split_rows": {
+    "train": 413,
+    "test": 103
+  },
+  "columns": [
+    "label",
+    "image_path",
+    "split",
+    "dataset",
+    "patient_id",
+    "site_id",
+    "is_synthetic",
+    "source_record_id"
+  ],
+  "label_distributions": {
+    "label": {
+      "0": 168,
+      "2": 168,
+      "3": 93,
+      "4": 62,
+      "1": 25
+    }
+  },
+  "shards": {
+    "train": [
+      {
+        "filename": "train-00000-of-00001.parquet",
+        "sha256": "80ed3450b393fd8817069d8facfa5e68057a9571f7bd5caa9287c6ba3a536a08",
+        "bytes": 158361080,
+        "url": "https://huggingface.co/api/datasets/amin-nejad/idrid-disease-grading/parquet/default/train/0.parquet"
+      }
+    ],
+    "test": [
+      {
+        "filename": "test-00000-of-00001.parquet",
+        "sha256": "f847da676c5fd8f9a8ec6bf4d5d1a6272c6861478b1db19dfe809ac5d77497c7",
+        "bytes": 45116426,
+        "url": "https://huggingface.co/api/datasets/amin-nejad/idrid-disease-grading/parquet/default/test/0.parquet"
+      }
+    ]
+  },
+  "patient_id_available": false,
+  "site_id_available": false,
+  "image_bytes_committed_to_git": false,
+  "retrieved_at_utc": "2026-12-17T19:49:40.892700+00:00",
+  "metadata_sha256": "032c36cbfbbeb33d63350cb9ba1ac586917bd5c95640514f36c382de4e6689c7"
+}
