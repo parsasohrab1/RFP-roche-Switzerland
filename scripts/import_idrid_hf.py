@@ -50,6 +50,9 @@ split_urls = get_split_urls(api_response.json())
 
 frames = []
 downloads = {}
+image_root = RAW / "images"
+image_root.mkdir(parents=True, exist_ok=True)
+images_extracted = 0
 for split, urls in split_urls.items():
     split_frames = []
     downloads[split] = []
@@ -72,9 +75,23 @@ for split, urls in split_urls.items():
         })
         frame = pd.read_parquet(path, engine="pyarrow")
         if "image" in frame.columns:
-            frame["image_path"] = frame["image"].map(
-                lambda item: item.get("path") if isinstance(item, dict) else None
-            )
+            def extract_image(item):
+                global images_extracted
+                if not isinstance(item, dict):
+                    return None
+                image_name = Path(str(item.get("path") or "")).name
+                image_bytes = item.get("bytes")
+                if image_name and isinstance(image_bytes, (bytes, bytearray)):
+                    suffix = Path(image_name).suffix.lower() or ".jpg"
+                    safe_name = Path(image_name).stem + suffix
+                    target = image_root / safe_name
+                    if not target.exists():
+                        target.write_bytes(image_bytes)
+                    images_extracted += 1
+                    return safe_name
+                return image_name or None
+
+            frame["image_path"] = frame["image"].map(extract_image)
             frame = frame.drop(columns=["image"])
         frame["split"] = split
         frame["dataset"] = "IDRiD"
@@ -110,6 +127,8 @@ manifest = {
     "shards": downloads,
     "patient_id_available": False,
     "site_id_available": False,
+    "images_extracted_to_runner_workspace": images_extracted,
+    "image_directory": "data/raw/idrid/images",
     "image_bytes_committed_to_git": False,
     "retrieved_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "metadata_sha256": hashlib.sha256(metadata_path.read_bytes()).hexdigest(),
