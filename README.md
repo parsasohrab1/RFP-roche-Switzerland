@@ -44,3 +44,8 @@ Roche's 2026 call seeks scalable solutions for standardised capture, interoperab
 
 ## Current maturity
 Software scaffold and synthetic-data workflow only. Public dataset ingestion and model training must be executed and evaluated by the project team; no model performance is claimed.
+
+
+## IDRiD fundus feature-fusion experiment
+
+An exploratory experiment combines CLAHE-enhanced green-channel HOG, local binary pattern texture histograms, and RGB color histograms/statistics with a class-weighted SVC. Model selection uses three-fold stratified cross-validation on the 413-image official training split only. The official 103-image test split is deliberately not loaded or evaluated by this experiment, avoiding repeated holdout-driven tuning. Results are research-only and are not clinical performance evidence.
