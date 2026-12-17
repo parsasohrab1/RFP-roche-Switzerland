@@ -12,6 +12,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: idrid-real-image-baselines-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   train:
     runs-on: ubuntu-latest
