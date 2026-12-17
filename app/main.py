@@ -1,6 +1,6 @@
 from pathlib import Path
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/"data"/"processed"
@@ -29,6 +29,10 @@ def coverage():
 @app.post("/api/ingest/csv")
 def ingest_csv(): raise HTTPException(403,"Use offline ingestion after governance approval; public upload is disabled.")
 @app.get("/api/audit")
-def audit():
- p=ROOT/"data"/"audit.log"
- return {"events":p.read_text().splitlines()[-100:] if p.exists() else []}
+def audit(user=Depends(__import__("app.security",fromlist=["require_roles"]).require_roles("admin"))):
+ from sqlalchemy import select
+ from app.database import SessionLocal
+ from app.security import AuditEvent
+ with SessionLocal() as db:
+  rows=db.scalars(select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(100)).all()
+  return {"events":[{"actor":x.actor_email,"action":x.action,"resource":x.resource,"created_at":x.created_at.isoformat()} for x in rows]}
