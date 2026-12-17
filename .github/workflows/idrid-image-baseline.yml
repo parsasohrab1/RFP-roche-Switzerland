@@ -95,5 +95,9 @@ jobs:
             git commit -m "Publish IDRiD model comparison metrics"
           fi
           git fetch origin main
+          # The dataset importer creates temporary files in this ephemeral runner.
+          # Metrics and reports are already committed and the artifact is uploaded.
+          git reset --hard HEAD
+          git clean -fd
           git rebase origin/main
           git push origin HEAD:main
