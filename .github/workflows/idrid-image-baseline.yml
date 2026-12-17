@@ -59,6 +59,8 @@ jobs:
             f"- Holdout accuracy: {h['accuracy']:.4f}",
             f"- Holdout balanced accuracy: {h['balanced_accuracy']:.4f}",
             f"- Holdout macro-F1: {h['macro_f1']:.4f}",
+            f"- Prediction agreement with pixel baseline: {hog.get('comparison_to_pixel_baseline', {}).get('prediction_agreement', 'not available')}",
+            f"- Identical predictions to pixel baseline: {hog.get('comparison_to_pixel_baseline', {}).get('identical_predictions', 'not available')}",
             "",
             "## HOG/SVM selected parameters",
             f"- {hog['selection']['best_parameters']}",
