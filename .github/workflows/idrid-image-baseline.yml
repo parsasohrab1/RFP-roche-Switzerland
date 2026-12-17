@@ -88,8 +88,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-baseline-summary.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish IDRiD model comparison metrics"
+          fi
           git fetch origin main
           git rebase origin/main
-          git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-baseline-summary.md
-          git diff --cached --quiet || git commit -m "Publish IDRiD model comparison metrics"
           git push origin HEAD:main
