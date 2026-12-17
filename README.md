@@ -76,3 +76,5 @@ No diagnosis, triage, treatment or patient-level decision may be based on these 
 - [Independent dataset assessment (BRSET)](DATASET_ASSESSMENT_BRSET.md)
 
 These documents are planning artifacts only. No external cohort has been evaluated; BRSET access remains subject to credentialing, CITI training, DUA, and institutional approval.
+
+- [External cohort manifest validator](EXTERNAL_MANIFEST_VALIDATOR.md) — metadata-only integrity checks and patient-level split-leakage guard; no external dataset is bundled.
