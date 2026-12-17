@@ -1,0 +1,37 @@
+name: IDRiD Real Image Baseline
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/import_idrid_hf.py"
+      - "scripts/train_idrid_image_baseline.py"
+      - "requirements.txt"
+      - ".github/workflows/idrid-image-baseline.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install data and ML dependencies
+        run: pip install "pandas>=2.2,<3" "pyarrow>=17,<24" "requests>=2.32,<3" "numpy>=1.26,<3" "scikit-learn>=1.5,<2" "Pillow>=10,<13" "joblib>=1.4,<2"
+      - name: Download official split metadata and extract fundus images
+        run: python scripts/import_idrid_hf.py
+      - name: Train and evaluate image baseline on official holdout
+        run: python scripts/train_idrid_image_baseline.py
+      - name: Upload reproducible model and metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: idrid-real-image-baseline
+          path: |
+            artifacts/idrid/
+            data/processed/idrid_manifest.json
+          if-no-files-found: error
+          retention-days: 30
