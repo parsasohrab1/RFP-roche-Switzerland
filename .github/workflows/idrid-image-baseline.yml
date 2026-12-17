@@ -110,10 +110,20 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Publish IDRiD model comparison metrics"
           fi
-          git fetch origin main
-          # The dataset importer creates temporary files in this ephemeral runner.
-          # Metrics and reports are already committed and the artifact is uploaded.
+          # The importer creates temporary files; the artifact is already uploaded.
           git reset --hard HEAD
           git clean -fd
-          git rebase origin/main
-          git push origin HEAD:main
+          # Multiple workflow runs can publish the same report concurrently.
+          # Prefer this run's freshly measured metrics if the summary conflicts.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase -X theirs origin/main; then
+              git rebase --abort
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+          done
+          echo "Could not publish metrics after three attempts" >&2
+          exit 1
