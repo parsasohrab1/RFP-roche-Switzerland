@@ -1,12 +1,11 @@
-"""HOG + RBF-SVM comparison model for IDRiD official split.
+"""HOG + linear-SVM comparison model for IDRiD official split.
 
-Research-only experiment. Hyperparameters are selected on training data only;
-the official test split is evaluated once after model selection.
+Hyperparameters are selected on the training split only; the official holdout
+is evaluated once after model selection. Research use only.
 """
 import json
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 from PIL import Image
@@ -19,7 +18,8 @@ from sklearn.metrics import (
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.svm import SVC
+from sklearn.svm import LinearSVC
+import joblib
 
 ROOT = Path(__file__).resolve().parents[1]
 LABEL_NAMES = {
@@ -28,7 +28,7 @@ LABEL_NAMES = {
 }
 
 
-def image_features(frame, image_dir, size=96):
+def image_features(frame, image_dir, size=64):
     features, labels, missing = [], [], []
     for row in frame.itertuples(index=False):
         name = Path(str(row.image_path)).name
@@ -67,19 +67,15 @@ def main():
 
     estimator = Pipeline([
         ("scale", StandardScaler()),
-        ("svc", SVC(class_weight="balanced", decision_function_shape="ovr")),
+        ("svm", LinearSVC(class_weight="balanced", dual="auto", max_iter=10000, random_state=42)),
     ])
     cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
     search = GridSearchCV(
         estimator,
-        {
-            "svc__kernel": ["rbf"],
-            "svc__C": [0.1, 1, 10, 30],
-            "svc__gamma": ["scale", 0.001, 0.01],
-        },
+        {"svm__C": [0.01, 0.1, 1, 10]},
         scoring="f1_macro",
         cv=cv,
-        n_jobs=2,
+        n_jobs=1,
         refit=True,
         error_score="raise",
     )
@@ -87,7 +83,7 @@ def main():
     predictions = search.predict(X_test)
     metrics = {
         "dataset": "IDRiD disease-grading",
-        "model": "HOG (96x96 grayscale) + StandardScaler + class-weighted RBF-SVC",
+        "model": "HOG (64x64 grayscale) + StandardScaler + class-weighted LinearSVC",
         "selection": {
             "method": "3-fold stratified cross-validation on training split only",
             "scoring": "macro_f1",
@@ -118,7 +114,7 @@ def main():
     }
     output = ROOT / "artifacts/idrid"
     output.mkdir(parents=True, exist_ok=True)
-    joblib.dump(search.best_estimator_, output / "idrid_hog_svm.joblib")
+    joblib.dump(search.best_estimator_, output / "idrid_hog_linear_svm.joblib")
     (output / "idrid_hog_svm_metrics.json").write_text(
         json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8"
     )
