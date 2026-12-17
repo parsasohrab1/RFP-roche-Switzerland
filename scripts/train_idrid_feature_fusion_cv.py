@@ -7,7 +7,7 @@ import pandas as pd
 from PIL import Image
 from skimage.exposure import equalize_adapthist
 from skimage.feature import hog, local_binary_pattern
-from sklearn.metrics import f1_score, make_scorer
+from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report, confusion_matrix, f1_score, make_scorer
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -66,10 +66,39 @@ def main():
     search.fit(X, y)
     idx = search.best_index_
     fold_scores = [float(search.cv_results_[f"split{k}_test_score"][idx]) for k in range(3)]
+    # Final one-time evaluation of the selected training-only model on the official
+    # holdout. No parameter selection or threshold tuning is performed on this split.
+    test = metadata.loc[metadata["split"] == "test"].copy()
+    if len(test) != 103:
+        raise ValueError("Expected 103 official holdout images")
+    test_features, test_labels, test_missing = [], [], []
+    for row in test.itertuples(index=False):
+        path = image_dir / Path(str(row.image_path)).name
+        if not path.is_file():
+            test_missing.append(path.name)
+            continue
+        test_features.append(describe_image(path))
+        test_labels.append(int(row.label))
+    if test_missing:
+        raise FileNotFoundError(f"{len(test_missing)} missing holdout images: {test_missing[:10]}")
+    X_test = np.asarray(test_features, dtype=np.float32)
+    y_test = np.asarray(test_labels, dtype=np.int64)
+    y_pred = search.best_estimator_.predict(X_test)
+    holdout_metrics = {
+        "evaluation_scope": "ONE-TIME OFFICIAL TEST HOLDOUT evaluation; no tuning on this split",
+        "test_images": int(len(y_test)),
+        "accuracy": float(accuracy_score(y_test, y_pred)),
+        "balanced_accuracy": float(balanced_accuracy_score(y_test, y_pred)),
+        "macro_f1": float(f1_score(y_test, y_pred, average="macro", zero_division=0)),
+        "confusion_matrix": confusion_matrix(y_test, y_pred, labels=list(range(5))).tolist(),
+        "classification_report": classification_report(
+            y_test, y_pred, labels=list(range(5)), target_names=LABELS,
+            output_dict=True, zero_division=0),
+    }
     metrics = {
         "dataset": "IDRiD disease-grading",
         "model": "CLAHE green-channel HOG + LBP + RGB histograms/statistics + class-weighted SVC",
-        "evaluation_scope": "OFFICIAL TRAIN SPLIT ONLY; official test split was not loaded or evaluated",
+        "evaluation_scope": "Training-only 3-fold CV for model selection, followed by one-time official holdout evaluation",
         "training_images": int(len(y)),
         "feature_count": int(X.shape[1]),
         "class_distribution": {LABELS[k]: int(np.sum(y == k)) for k in range(5)},
@@ -81,12 +110,14 @@ def main():
             "fold_macro_f1": fold_scores,
             "std_fold_macro_f1": float(np.std(fold_scores, ddof=1)),
         },
+        "official_holdout_metrics": holdout_metrics,
         "limitations": [
             "Research experiment only; not clinically validated or intended for clinical use.",
             "Only 413 training images; minority grade has few samples.",
             "No patient/site identifiers; grouped validation cannot be performed.",
             "No external cohort, calibration, prospective or subgroup fairness validation.",
-            "The official test split was intentionally not evaluated in this experiment."
+            "The official holdout was evaluated once after all model selection; it must not be used for further tuning.",
+            "Other baseline models have previously been evaluated on the same official holdout, so this is not a pristine external validation cohort."
         ]
     }
     out = ROOT / "artifacts/idrid"
