@@ -66,6 +66,18 @@ class OrdinalLinearSVC(ClassifierMixin, BaseEstimator):
     def predict(self, X):
         return np.sum(self.decision_function(X) > 0, axis=1).astype(np.int64)
 
+def pixel_features(frame, image_dir, size=64):
+    features = []
+    for row in frame.itertuples(index=False):
+        path = image_dir / Path(str(row.image_path)).name
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        with Image.open(path) as image:
+            rgb = np.asarray(image.convert("RGB").resize((size, size), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+        features.append(rgb.reshape(-1))
+    return np.asarray(features, dtype=np.float32)
+
+
 def main():
     metadata = pd.read_csv(ROOT / "data/processed/idrid_metadata.csv")
     image_dir = ROOT / "data/raw/idrid/images"
@@ -86,7 +98,6 @@ def main():
     baseline_path = ROOT / "artifacts/idrid/idrid_logistic_baseline.joblib"
     comparison = {"available": False}
     if baseline_path.is_file():
-        from scripts.train_idrid_hog_svm import pixel_features
         baseline = joblib.load(baseline_path)
         pixel_pred = baseline.predict(pixel_features(test, image_dir))
         comparison = {
