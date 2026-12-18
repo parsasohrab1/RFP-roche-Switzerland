@@ -14,15 +14,18 @@ FastAPI REST backend, SQLite local demo (PostgreSQL for deployment), responsive 
 - FR-08 Train/evaluate baseline models and save configuration/metrics.
 - FR-09 Record audit events.
 - FR-10 Provide dataset/model cards and limitations.\n- FR-11 Maintain an append-only dataset registry containing source, licence, SHA-256, record count, synthetic provenance, schema version and source-access timestamp.\n- FR-12 Restrict dataset registration to administrators; permit role-authorized users to view aggregate registry metadata; reject duplicate dataset keys.
+- FR-13 Allow authorized research users to create immutable, versioned cohort definitions using allowlisted clinical/imaging fields and typed criteria.
+- FR-14 Return aggregate-only cohort previews; suppress counts and completeness values for cohorts smaller than five records; never return patient-level rows.
+- FR-15 Restrict cohort creation to admin, clinician and analyst roles; permit viewer role to read saved definitions and aggregate previews.
 
 ## Non-functional requirements
 Security: no public patient-data upload; secrets via environment. Privacy: data minimisation and pseudonymisation. Reproducibility: fixed seeds, versioned schemas and manifests. Explainability: feature importance/calibration. Accessibility: responsive and keyboard operable. Invalid input must not be silently coerced.
 
 ## API
-GET /api/health, /api/summary, /api/datasets, /api/coverage, /api/quality, /api/audit, /api/registry/datasets. POST /api/registry/datasets (admin only). CSV ingestion remains disabled in public demo.
+GET /api/health, /api/summary, /api/datasets, /api/coverage, /api/quality, /api/audit, /api/registry/datasets, /api/cohorts, /api/cohorts/{cohort_key}/preview. POST /api/registry/datasets (admin only), POST /api/cohorts (admin/clinician/analyst). CSV ingestion remains disabled in public demo.
 
 ## Data model
-Dataset(id,name,source_url,licence,access_date,provenance,synthetic_flag,checksum); Observation(record_id,cohort_id,site_id,visit_date,age_band,sex,diagnosis_code,modality,laterality,visual_acuity,central_subfield_thickness,treatment,followup_days,source_dataset); DatasetRegistration(dataset_key,display_name,source_uri,license_id,checksum_sha256,record_count,is_synthetic,schema_version,source_accessed_at,registered_at,registered_by); QualityMetric(dataset_id,field_name,denominator,observed_count,missing_count,completeness,rule_version); AuditEvent(timestamp,actor,action,object_id,details).
+Dataset(id,name,source_url,licence,access_date,provenance,synthetic_flag,checksum); Observation(record_id,cohort_id,site_id,visit_date,age_band,sex,diagnosis_code,modality,laterality,visual_acuity,central_subfield_thickness,treatment,followup_days,source_dataset); DatasetRegistration(dataset_key,display_name,source_uri,license_id,checksum_sha256,record_count,is_synthetic,schema_version,source_accessed_at,registered_at,registered_by); CohortDefinition(cohort_key,display_name,dataset_file,criteria,definition_version,created_by,created_at); QualityMetric(dataset_id,field_name,denominator,observed_count,missing_count,completeness,rule_version); AuditEvent(timestamp,actor,action,object_id,details).
 
 ## ML validation
 Patient-level split where patient IDs exist; never split images from one patient across train/test. Report AUROC, AUPRC, sensitivity, specificity, calibration and confidence intervals as appropriate. IDRiD grading is not OCT-confirmed DME diagnosis.
