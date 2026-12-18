@@ -72,49 +72,52 @@
     ],
     "classification_report": {
       "a_noDR": {
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1-score": 0.0,
-        "support": 34.0
+        "precision": 0,
+        "recall": 0,
+        "f1-score": 0,
+        "support": 34
       },
       "b_mildDR": {
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1-score": 0.0,
-        "support": 5.0
+        "precision": 0,
+        "recall": 0,
+        "f1-score": 0,
+        "support": 5
       },
       "c_moderateDR": {
         "precision": 0.2391304347826087,
         "recall": 0.34375,
         "f1-score": 0.28205128205128205,
-        "support": 32.0
+        "support": 32
       },
       "d_severeDR": {
         "precision": 0.25925925925925924,
         "recall": 0.3684210526315789,
         "f1-score": 0.30434782608695654,
-        "support": 19.0
+        "support": 19
       },
       "e_proDR": {
         "precision": 0.14285714285714285,
         "recall": 0.3076923076923077,
         "f1-score": 0.1951219512195122,
-        "support": 13.0
+        "support": 13
       },
       "accuracy": 0.21359223300970873,
       "macro avg": {
         "precision": 0.12824936737980214,
         "recall": 0.20397267206477734,
         "f1-score": 0.15630421187155016,
-        "support": 103.0
+        "support": 103
       },
       "weighted avg": {
         "precision": 0.14014798734089576,
         "recall": 0.21359223300970873,
         "f1-score": 0.16839645715676563,
-        "support": 103.0
+        "support": 103
       }
-    }
+    },
+    "ordinal_mae": 1.466019,
+    "ordinal_rmse": 1.803449,
+    "ordinal_metric_note": "Secondary ordinal-grade error computed from the existing 5x5 confusion matrix; assumes equally spaced grade indices and is not a clinical utility measure."
   },
   "limitations": [
     "Research experiment only; not clinically validated or intended for clinical use.",
