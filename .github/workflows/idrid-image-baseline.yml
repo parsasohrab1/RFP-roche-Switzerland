@@ -5,6 +5,7 @@ on:
     paths:
       - "scripts/import_idrid_hf.py"
       - "scripts/train_idrid_advanced_cv.py"
+      - "scripts/train_idrid_model_v2.py"
       - "requirements.txt"
       - ".github/workflows/idrid-image-baseline.yml"
   workflow_dispatch:
@@ -32,6 +33,8 @@ jobs:
         run: python scripts/import_idrid_hf.py
       - name: Select candidate models using training-only 5-fold CV and audit holdout once
         run: python scripts/train_idrid_advanced_cv.py
+      - name: Evaluate improved fundus-aware multi-scale models (v2)
+        run: python scripts/train_idrid_model_v2.py
       - name: Upload duplicate-image audit even when evaluation stops
         if: always()
         uses: actions/upload-artifact@v4
@@ -94,8 +97,11 @@ jobs:
           path: |
             artifacts/idrid/idrid_advanced_cv_metrics.json
             artifacts/idrid/idrid_selected_training_cv_model.joblib
+            artifacts/idrid/idrid_v2_metrics.json
+            artifacts/idrid/idrid_v2_selected_model.joblib
             data/processed/idrid_manifest.json
             reports/idrid-advanced-cv-*
+            artifacts/idrid/idrid_v2_metrics.json
           if-no-files-found: error
           retention-days: 30
       - name: Publish measured report to main
