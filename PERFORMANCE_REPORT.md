@@ -73,6 +73,9 @@ It contains **one exact duplicate hash affecting two records**:
 
 Both extracted payloads have SHA-256 505330878f4d4186a71b8001570100b82b6b05cb431e81e2c259d8c584314708. Thus the same exact image bytes are assigned different numeric labels in the mirror metadata. This is a material source image-to-label integrity conflict, not merely an identical basename or a harmless duplicate. The workflow correctly stopped; no new model metrics were produced or published. The two-row, non-identifying audit is preserved at reports/idrid-duplicate-image-audit.csv with its decision metadata in reports/idrid-duplicate-image-audit.json.
 
+
+**Original-source cross-check context:** the IDRiD Grand Challenge data page describes 516 images, says expert reviewers verified that no image was duplicated, and states that image-level DR/DME grading for all 516 images is supplied in a CSV. This makes the mirror-side identical-byte/different-label finding especially important to resolve against the original archive and grading CSV; it does not by itself establish which mirror record is wrong. References: https://idrid.grand-challenge.org/Data/ and Porwal et al., Data 2018, https://doi.org/10.3390/data3030025.
+
 **Required resolution:** compare both records against the original IDRiD source archive and authoritative annotations; verify whether the mirror has mismatched image payloads, labels, or record ordering. Do not infer the correct label from filename, alter labels, remove either record, or reassign a split without source evidence and a documented protocol. Until resolved, the current 103-image holdout is not eligible for performance reporting.
 
 ## 7. Validation limitations and next work
