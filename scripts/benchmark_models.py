@@ -20,7 +20,13 @@ try:
  from xgboost import XGBClassifier
  models['XGBoost']=XGBClassifier(n_estimators=300,max_depth=4,learning_rate=.04,subsample=.85,colsample_bytree=.85,eval_metric='logloss',random_state=42,n_jobs=4)
 except ImportError:print('XGBoost not installed; install optional dependency to benchmark it')
-res={'input':a.input,'rows':len(df),'models':{},'validation':{}}
+dataset_path=Path(a.input)
+dataset_hash=hashlib.sha256(dataset_path.read_bytes()).hexdigest()
+try: code_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True,stderr=subprocess.DEVNULL).strip()
+except Exception: code_commit='unavailable'
+synthetic_flag=bool('is_synthetic' in df.columns and df['is_synthetic'].fillna(False).astype(bool).all())
+evidence_tier='synthetic_only' if synthetic_flag else 'unverified_dataset'
+res={'input':a.input,'rows':len(df),'models':{},'validation':{},'provenance':{'dataset_sha256':dataset_hash,'code_commit':code_commit,'executed_at_utc':datetime.now(timezone.utc).isoformat(),'python_version':platform.python_version(),'platform':platform.platform(),'synthetic_dataset_confirmed':synthetic_flag,'evidence_tier':evidence_tier,'metric_interpretation':'Development diagnostics only; random holdout and internal CV are not independent clinical or external validation.'}}
 for mode,col in [('patient_level',a.patient_col),('site_level',a.site_col)]:
  if col not in df or df[col].isna().any() or df[col].nunique()<2:res['validation'][mode]={'status':'NOT_AVAILABLE','reason':'Reliable complete grouping IDs absent; random split is not a substitute.'};continue
  groups=df[col];cv=GroupKFold(n_splits=min(5,groups.nunique()));res['validation'][mode]={'status':'AVAILABLE','groups':int(groups.nunique()),'scores':{}}
@@ -30,5 +36,8 @@ for mode,col in [('patient_level',a.patient_col),('site_level',a.site_col)]:
   except Exception as e:res['validation'][mode]['scores'][name]={'error':str(e)}
 Xtr,Xte,ytr,yte=train_test_split(X,y,test_size=.25,random_state=42,stratify=y)
 for name,est in models.items():
- m=Pipeline([('prep',clone(prep)),('model',clone(est))]);m.fit(Xtr,ytr);q=m.predict_proba(Xte)[:,1];res['models'][name]={'diagnostic_holdout_AUROC':float(roc_auc_score(yte,q)),'diagnostic_holdout_AUPRC':float(average_precision_score(yte,q)),'accuracy':float(accuracy_score(yte,q>=.5))}
-Path('artifacts').mkdir(exist_ok=True);Path('artifacts/model_comparison.json').write_text(json.dumps(res,indent=2));print(json.dumps(res,indent=2))
+ m=Pipeline([('prep',clone(prep)),('model',clone(est))]);m.fit(Xtr,ytr);q=m.predict_proba(Xte)[:,1];res['models'][name]={'diagnostic_random_split_AUROC':float(roc_auc_score(yte,q)),'diagnostic_random_split_AUPRC':float(average_precision_score(yte,q)),'diagnostic_random_split_accuracy':float(accuracy_score(yte,q>=.5)),'evidence_tier':evidence_tier,'not_clinical_validation':True}
+Path('artifacts').mkdir(exist_ok=True);Path('artifacts/model_comparison.json').write_text(json.dumps(res,indent=2))
+manifest={'run_type':'model_benchmark','provenance':res['provenance'],'model_names':list(res['models']),'validation_modes':{k:v['status'] for k,v in res['validation'].items()},'report_file':'model_comparison.json','clinical_use':False}
+Path('artifacts/model_run_manifest.json').write_text(json.dumps(manifest,indent=2))
+print(json.dumps(res,indent=2))
