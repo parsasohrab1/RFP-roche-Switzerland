@@ -52,6 +52,11 @@ The repository now includes a reproducible public IDRiD ingestion and image-mode
 Historical metric JSON files are retained only for audit traceability and must not be interpreted as current performance. The training workflow is also not a clinical validation study. See [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) for the documented conflict, audit evidence and release criteria.
 
 
+## Product maturity and next-stage roadmap
+
+- [Product maturity assessment and release gates](PRODUCT_MATURITY_ROADMAP.md)
+- Aggregate quality profiling is available at /api/quality in the research dashboard. It reports dataset-level missingness, duplicate rows/identifiers and configured numeric range checks; it does not expose row-level patient data.
+
 ## External validation planning
 
 - [External validation protocol](EXTERNAL_VALIDATION_PROTOCOL.md)
