@@ -25,8 +25,8 @@ class ValidationStatus(str, Enum):
     draft = "draft"
     synthetic_only = "synthetic_only"
     cross_validation_only = "cross_validation_only"
-    held_out_verified = "held_out_verified"
-    external_validation_verified = "external_validation_verified"
+    held_out_evidence_recorded = "held_out_evidence_recorded"
+    external_validation_evidence_recorded = "external_validation_evidence_recorded"
     blocked = "blocked"
 
 
@@ -112,7 +112,7 @@ class ModelCardInput(BaseModel):
 
     @model_validator(mode="after")
     def enforce_evidence_tier(self):
-        if self.validation_status in {ValidationStatus.held_out_verified, ValidationStatus.external_validation_verified}:
+        if self.validation_status in {ValidationStatus.held_out_evidence_recorded, ValidationStatus.external_validation_evidence_recorded}:
             if not self.metrics:
                 raise ValueError("verified evaluation status requires recorded metrics")
             if not self.evidence_uri:
