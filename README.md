@@ -47,7 +47,7 @@ The repository includes an automated original-source IDRiD ingestion and model-e
 
 ## IDRiD fundus image experiments — evidence status
 
-**All previously published IDRiD holdout metrics are withdrawn.** An earlier mirror-derived audit identified an exact image-byte match between a training record and a test record with conflicting labels. The subsequent original-source check independently confirmed one exact image hash across the official train/test partitions. The source-level audit now records both records and their expert CSV labels; until that audit is reviewed and a corrected source release or documented exclusion is available, there are no valid holdout performance figures to report.
+**All previously published IDRiD holdout metrics are withdrawn.** An earlier mirror-derived audit identified an exact image-byte match between a training record and a test record with conflicting labels. The subsequent original-source check independently confirmed one exact image hash across the official train/test partitions. The source-level audit workflow is now configured to record both records and their expert CSV labels; until that audit is reviewed and a corrected source release or documented exclusion is available, there are no valid holdout performance figures to report.
 
 Historical metric JSON files are retained only for audit traceability and must not be interpreted as current performance. The training workflow is also not a clinical validation study. See [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) for the documented conflict, audit evidence and release criteria.
 
