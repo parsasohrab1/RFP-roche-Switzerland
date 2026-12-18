@@ -19,6 +19,10 @@ FastAPI REST backend, SQLite local demo (PostgreSQL for deployment), responsive 
 - FR-13 Allow authorized research users to create immutable, versioned cohort definitions using allowlisted clinical/imaging fields and typed criteria.
 - FR-14 Return aggregate-only cohort previews; suppress counts and completeness values for cohorts smaller than five records; never return patient-level rows.
 - FR-15 Restrict cohort creation to admin, clinician and analyst roles; permit viewer role to read saved definitions and aggregate previews.
+- FR-16 Maintain append-only model cards with dataset SHA-256, source-code commit, evaluation protocol, split strategy, metrics provenance, limitations and validation status.
+- FR-17 Restrict model-card registration to administrators; permit authenticated research roles to read cards; prohibit patient-level data and model binaries in the registry.
+- FR-18 Enforce evidence-tier constraints: synthetic-only, cross-validation-only, held-out declared, external-validation declared, draft and blocked; blocked cards cannot publish metrics.
+- FR-19 Expose model registry at GET/POST /api/models; status labels must explicitly disclaim independent verification and clinical approval.
 
 ## Non-functional requirements
 Security: no public patient-data upload; secrets via environment. Privacy: data minimisation and pseudonymisation. Reproducibility: fixed seeds, versioned schemas and manifests. Explainability: feature importance/calibration. Accessibility: responsive and keyboard operable. Invalid input must not be silently coerced.
