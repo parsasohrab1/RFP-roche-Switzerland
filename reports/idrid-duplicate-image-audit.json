@@ -1,0 +1,23 @@
+{
+  "dataset": "IDRiD",
+  "workflow_run_id": 50241110202,
+  "commit": "047bf3c0260227ba50c1de873399ad5c340e93c3",
+  "exact_duplicate_hashes": 1,
+  "affected_records": 2,
+  "records": [
+    {
+      "source_record_id": "train:0",
+      "image_path": "train-00000-000000-IDRiD_118.jpg",
+      "label": 0,
+      "split": "train"
+    },
+    {
+      "source_record_id": "test:88",
+      "image_path": "test-00000-088-IDRiD_064.jpg",
+      "label": 3,
+      "split": "test"
+    }
+  ],
+  "sha256": "505330878f4d4186a71b8001570100b82b6b05cb431e81e2c259d8c584314708",
+  "decision": "STOP evaluation. Do not relabel, silently deduplicate, move splits, or publish holdout metrics until source image-to-label mapping and provenance are resolved."
+}
