@@ -13,11 +13,12 @@ OphthaBridge AI is a vendor-neutral ophthalmology data quality, interoperability
 | Product capability | Current implementation | Maturity / evidence boundary |
 |---|---|---|
 | Dataset ingestion | Offline public-data adapters and IDRiD import workflow | Research data only; source integrity investigation remains open |
-| Provenance | Dataset manifest, source references, shard checksums and synthetic flag | Manifest exists; original Zenodo archive checksum verified; one exact cross-split image duplicate found; label-conflict audit is being published and model evaluation is blocked |
-| Data quality | Aggregate completeness, missingness, duplicate identifier/row and configured numeric range checks | Exposed through /api/quality; unit-tested, not yet validated against adjudicated hospital records |\n| Dataset registry | Append-only SQL registry for dataset key, source, licence, SHA-256, record count, synthetic flag, schema version and access timestamp | Admin-only registration; role-protected aggregate listing; duplicate keys rejected; no patient-level data or file upload |
+| Provenance | Dataset manifest, source references, shard checksums and synthetic flag | Manifest exists; original Zenodo archive MD5 verified; exact duplicate image hash across official train/test; conflicting retinopathy grades (test IDRiD_064 = 3, train IDRiD_118 = 0); model evaluation blocked; audit committed |
+| Data quality | Aggregate completeness, missingness, duplicate identifier/row and configured numeric range checks | Exposed through /api/quality; unit-tested, not yet validated against adjudicated hospital records |
+| Dataset registry | Append-only SQL registry for dataset key, source, licence, SHA-256, record count, synthetic flag, schema version and access timestamp | Admin-only registration; role-protected aggregate listing; duplicate keys rejected; no patient-level data or file upload |
 | Cohort coverage | Aggregate field coverage API and dashboard | Descriptive only; no imputation or missing-value fabrication |
 | Synthetic demonstration | Deterministic 1,200-row synthetic cohort with explicit is_synthetic marker | Software testing/demo only; never evidence of clinical performance |
-| Image ML research | IDRiD baseline and feature experiments with reproducible workflow | Holdout metrics withdrawn; original Zenodo archive itself contains one exact cross-split duplicate; no valid current performance claim |
+| Image ML research | IDRiD baseline and feature experiments with reproducible workflow | Holdout metrics withdrawn; source archive contains one exact cross-split duplicate with conflicting labels; no valid current performance claim |
 | External validation | BRSET assessment and pre-specified protocol | Planning only; credentialed access, DUA and purpose rights required; no cohort evaluated |
 | Identity and access | JWT authentication, database-backed roles, admin bootstrap, audit events | Production secret enforcement and password length policy added; still needs security testing and deployment review |
 | User interface | Responsive research dashboard with dataset quality and coverage views | Prototype; no usability study or accessibility audit |
@@ -71,11 +72,11 @@ OphthaBridge AI is a vendor-neutral ophthalmology data quality, interoperability
 
 ## 5. Immediate engineering priorities
 
-1. Resolve the IDRiD original-source integrity exception. Zenodo archive checksum and official split counts are verified; one exact image hash occurs across train/test. Inspect the machine-readable audit and authoritative grading rows, then either obtain a corrected source release or formally exclude IDRiD from model evaluation. Do not repair labels by inference.
+1. Resolve the IDRiD original-source integrity exception. Zenodo archive checksum and official split counts are verified; one exact image hash occurs across train/test. The two-row audit is committed at reports/idrid-source-integrity-audit.csv/json. Obtain written source-owner clarification or a corrected source release, or formally exclude IDRiD from model evaluation. Do not repair labels by inference.
 2. Add API tests for /api/quality, authentication and role boundaries; run dependency/security scanning and a threat model.
-3. Replace ad hoc CSV discovery with a persistent dataset registry and immutable ingestion manifests.
+3. Complete dataset registry integration tests and connect it to immutable ingestion manifests.
 4. Add configurable ophthalmology schema profiles for fundus, OCT and visit-level data; preserve modality-specific units and coding systems.
-5. Add cohort query versioning and aggregate export controls before connecting any institution data.
+5. Cohort Builder is now implemented as an immutable, versioned, aggregate-only API with five-record suppression; add temporal criteria, multi-table joins and governed export controls before connecting any institution data.
 6. Obtain a legally compatible independent cohort. BRSET is a candidate for scientific validation only under its access terms; do not assume commercial proposal use is permitted.
 7. Conduct a supervised workflow pilot with a hospital data steward and retina clinician, using synthetic or specifically approved de-identified data first.
 
