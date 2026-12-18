@@ -95,7 +95,31 @@ def main():
     X_test, y_test, test_hashes = load_split(test, image_dir)
     overlap = sorted(set(train_hashes) & set(test_hashes))
     if overlap:
-        raise ValueError(f"Exact image duplicates detected across train/test: {len(overlap)}")
+        # Emit a non-identifying audit trail before stopping. Never silently
+        # deduplicate or move an image across the official split.
+        train_audit = train[["source_record_id", "image_path", "label", "split"]].copy()
+        test_audit = test[["source_record_id", "image_path", "label", "split"]].copy()
+        train_audit["sha256"] = train_hashes
+        test_audit["sha256"] = test_hashes
+        audit = pd.concat([
+            train_audit[train_audit["sha256"].isin(overlap)],
+            test_audit[test_audit["sha256"].isin(overlap)],
+        ], ignore_index=True)
+        audit_dir = ROOT / "artifacts/idrid"
+        audit_dir.mkdir(parents=True, exist_ok=True)
+        audit.to_csv(audit_dir / "train_test_duplicate_image_audit.csv", index=False)
+        summary = {
+            "exact_duplicate_hashes": len(overlap),
+            "affected_records": int(len(audit)),
+            "audit_file": "artifacts/idrid/train_test_duplicate_image_audit.csv",
+            "policy": "STOP: no silent deduplication, relabelling, or split reassignment",
+        }
+        (audit_dir / "train_test_duplicate_image_audit.json").write_text(
+            json.dumps(summary, indent=2), encoding="utf-8")
+        raise ValueError(
+            f"Exact image duplicates detected across train/test: {len(overlap)}; "
+            "non-identifying audit written to artifacts/idrid/train_test_duplicate_image_audit.csv"
+        )
     if not np.isfinite(X_train).all() or not np.isfinite(X_test).all():
         raise ValueError("Non-finite image features detected")
     if float(np.mean(np.std(X_train, axis=0))) == 0.0:
