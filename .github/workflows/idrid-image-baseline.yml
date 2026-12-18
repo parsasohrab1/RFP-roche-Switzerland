@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: idrid-advanced-training-cv-${{ github.ref }}
+  group: idrid-real-image-baselines-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   evaluate:
