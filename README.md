@@ -27,11 +27,13 @@ uvicorn app.main:app --reload
 ```
 Open http://127.0.0.1:8000. API docs: /docs.
 
-## Train baseline
+## Train and compare research models
 ```bash
+python scripts/benchmark_models.py --input data/processed/synthetic_cohort.csv
+# Compatibility entry point:
 python scripts/train_baseline.py --input data/processed/synthetic_cohort.csv
 ```
-Research demonstration only. Do not use outputs for diagnosis, treatment, triage or patient-level decisions.
+The unified benchmark compares Logistic Regression, Random Forest and Extra Trees, plus XGBoost when installed. It reports AUROC, AUPRC, threshold-specific sensitivity/specificity, balanced accuracy, F1, MCC, Brier score and confusion matrices. Patient/site GroupKFold is run only when complete grouping identifiers exist. Random holdout values are explicitly diagnostic, not independent validation. Research demonstration only; never use outputs for diagnosis, treatment, triage or patient-level decisions.
 
 ## Coverage optimisation
 Coverage is measured as completeness of required fields and modality availability, stratified by site and subgroup. The system reports denominators and missingness; it never fabricates values to inflate coverage. Imputation is confined to model-development experiments and separately flagged.
