@@ -41,7 +41,7 @@ def test_verified_holdout_requires_metrics_and_evidence_uri():
     payload = {
         **BASE,
         "dataset_key": "idrid_official",
-        "validation_status": "held_out_verified",
+        "validation_status": "held_out_evidence_recorded",
         "evidence_uri": "https://example.org/evaluation-report",
     }
     with pytest.raises(ValidationError):
@@ -53,7 +53,7 @@ def test_verified_external_status_requires_evidence_uri():
         ModelCardInput(**{
             **BASE,
             "dataset_key": "external_cohort_01",
-            "validation_status": "external_validation_verified",
+            "validation_status": "external_validation_evidence_recorded",
             "evidence_uri": None,
         })
 
