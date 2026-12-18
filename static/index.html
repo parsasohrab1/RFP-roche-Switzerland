@@ -27,6 +27,34 @@
     </section>
     <section class="panel"><h2>Field coverage</h2><div id="coverage">Loading…</div></section>
     <section class="panel"><h2>Dataset registry</h2><div id="registry">Loading…</div></section>
+    <section class="panel" id="cohort-panel">
+      <h2>Research Cohort Builder</h2>
+      <p class="muted">Create immutable research cohort definitions. Requires an authenticated analyst, clinician or administrator token. Only aggregate previews are returned.</p>
+      <label for="cohort-token">Access token</label>
+      <input id="cohort-token" type="password" autocomplete="off" placeholder="Paste API bearer token">
+      <div class="cohort-form">
+        <label for="cohort-key">Cohort key</label>
+        <input id="cohort-key" value="dme.oct.followup90.v1">
+        <label for="cohort-name">Display name</label>
+        <input id="cohort-name" value="DME OCT follow-up cohort">
+        <label for="cohort-dataset">Processed dataset</label>
+        <select id="cohort-dataset"></select>
+        <label for="cohort-version">Definition version</label>
+        <input id="cohort-version" value="1.0.0">
+        <label for="cohort-criteria">Criteria JSON</label>
+        <textarea id="cohort-criteria" rows="5">[
+  {"field":"diagnosis_code","operator":"eq","value":"DME"},
+  {"field":"modality","operator":"eq","value":"OCT"},
+  {"field":"followup_days","operator":"gte","value":90}
+]</textarea>
+      </div>
+      <div class="heading cohort-actions">
+        <button id="create-cohort">Save cohort definition</button>
+        <button id="load-cohorts" type="button">Load saved cohorts</button>
+      </div>
+      <div id="cohort-result" aria-live="polite" class="muted">No cohort action performed.</div>
+      <div id="cohort-list"></div>
+    </section>
     <footer>Never enter identifiable patient data. Synthetic records are explicitly labelled. Public CSV upload is disabled. No output may be used for diagnosis, triage or treatment.</footer>
   </main>
 <script>
@@ -98,12 +126,64 @@ async function load() {
   renderQuality(quality);
   const registry = document.querySelector("#registry");
   registry.replaceChildren();
+  const cohortDataset = document.querySelector("#cohort-dataset");
+  cohortDataset.replaceChildren();
   datasets.forEach(item => {
     registry.append(el("p", "", item.file + (item.synthetic ? " · SYNTHETIC" : " · IMPORTED / VERIFY PROVENANCE")));
+    const option = el("option", "", item.file);
+    option.value = item.file;
+    cohortDataset.append(option);
   });
   if (!registry.childElementCount) registry.append(el("p", "muted", "No datasets registered."));
+  if (!cohortDataset.childElementCount) cohortDataset.append(el("option", "", "No processed CSV datasets"));
 }
 document.querySelector("#refresh").addEventListener("click", () => load().catch(showError));
+function cohortHeaders() {
+  const token = document.querySelector("#cohort-token").value.trim();
+  if (!token) throw new Error("Enter an API bearer token first.");
+  return {"Authorization": "Bearer " + token, "Content-Type": "application/json", "Accept": "application/json"};
+}
+document.querySelector("#create-cohort").addEventListener("click", async () => {
+  const output = document.querySelector("#cohort-result");
+  output.textContent = "Saving cohort definition…";
+  try {
+    const criteria = JSON.parse(document.querySelector("#cohort-criteria").value);
+    if (!Array.isArray(criteria)) throw new Error("Criteria must be a JSON array.");
+    const body = {
+      cohort_key: document.querySelector("#cohort-key").value.trim(),
+      display_name: document.querySelector("#cohort-name").value.trim(),
+      dataset_file: document.querySelector("#cohort-dataset").value,
+      definition_version: document.querySelector("#cohort-version").value.trim(),
+      criteria
+    };
+    const response = await fetch("/api/cohorts", {method:"POST", headers:cohortHeaders(), body:JSON.stringify(body)});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.detail || "Cohort creation failed (" + response.status + ")");
+    output.textContent = "Saved " + payload.cohort_key + " · matching records: " +
+      (payload.preview.matching_records === null ? "suppressed (<5)" : payload.preview.matching_records) +
+      " · synthetic status: " + payload.preview.synthetic_status;
+  } catch (error) {
+    output.textContent = "Unable to save cohort: " + error.message;
+  }
+});
+document.querySelector("#load-cohorts").addEventListener("click", async () => {
+  const output = document.querySelector("#cohort-list");
+  output.replaceChildren();
+  try {
+    const response = await fetch("/api/cohorts", {headers:cohortHeaders()});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.detail || "Unable to load cohorts (" + response.status + ")");
+    (payload.cohorts || []).forEach(item => {
+      const row = el("div", "cohort-row");
+      row.append(el("b", "", item.display_name + " · " + item.definition_version));
+      row.append(el("small", "muted", item.cohort_key + " · " + item.dataset_file + " · " + item.criteria.length + " criteria"));
+      output.append(row);
+    });
+    if (!output.childElementCount) output.append(el("p", "muted", "No saved cohort definitions."));
+  } catch (error) {
+    output.append(el("p", "warning", error.message));
+  }
+});
 function showError(error) {
   document.querySelector("#quality").textContent = "Unable to load dashboard data: " + error.message;
 }
