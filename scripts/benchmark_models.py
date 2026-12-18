@@ -24,7 +24,7 @@ dataset_path=Path(a.input)
 dataset_hash=hashlib.sha256(dataset_path.read_bytes()).hexdigest()
 try: code_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True,stderr=subprocess.DEVNULL).strip()
 except Exception: code_commit='unavailable'
-synthetic_flag=bool('is_synthetic' in df.columns and df['is_synthetic'].fillna(False).astype(bool).all())
+synthetic_flag=bool('is_synthetic' in df.columns and df['is_synthetic'].fillna(False).astype(str).str.lower().isin(['true','1']).all())
 evidence_tier='synthetic_only' if synthetic_flag else 'unverified_dataset'
 res={'input':a.input,'rows':len(df),'models':{},'validation':{},'provenance':{'dataset_sha256':dataset_hash,'code_commit':code_commit,'executed_at_utc':datetime.now(timezone.utc).isoformat(),'python_version':platform.python_version(),'platform':platform.platform(),'synthetic_dataset_confirmed':synthetic_flag,'evidence_tier':evidence_tier,'metric_interpretation':'Development diagnostics only; random holdout and internal CV are not independent clinical or external validation.'}}
 for mode,col in [('patient_level',a.patient_col),('site_level',a.site_col)]:
