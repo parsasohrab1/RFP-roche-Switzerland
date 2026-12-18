@@ -31,7 +31,8 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import GroupKFold, cross_validate, train_test_split
+from sklearn.model_selection import cross_validate, train_test_split
+from app.group_validation import make_grouped_folds
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from app.model_selection import select_research_candidate
@@ -169,32 +170,41 @@ result = {
     },
 }
 
-# Grouped cross-validation is the preferred internal estimate when reliable IDs exist.
+# Stratified grouped validation: patient grouping is primary; site grouping is a secondary robustness check.
 for mode, column in [("patient_level", args.patient_col), ("site_level", args.site_col)]:
-    if column not in df.columns or df[column].isna().any() or df[column].nunique() < 2:
+    if column not in df.columns:
         result["validation"][mode] = {
             "status": "NOT_AVAILABLE",
-            "reason": "Complete, reliable grouping identifiers are absent; random split is not a substitute.",
+            "reason": f"Grouping column '{column}' is absent from the dataset.",
+            "grouping_column": column,
         }
         continue
-    groups = df[column]
-    splitter = GroupKFold(n_splits=min(5, int(groups.nunique())))
-    mode_result = {"status": "AVAILABLE", "groups": int(groups.nunique()), "scores": {}}
+    folds, fold_status = make_grouped_folds(y, df[column].to_numpy(), n_splits=5)
+    if folds is None:
+        result["validation"][mode] = {**fold_status, "grouping_column": column}
+        continue
+    mode_result = {**fold_status, "grouping_column": column, "scores": {}}
     for name, estimator in models.items():
         pipeline = Pipeline([("preprocess", clone(preprocessor)), ("model", clone(estimator))])
         try:
             scores = cross_validate(
-                pipeline, X, y, groups=groups, cv=splitter,
+                pipeline, X, y, cv=folds,
                 scoring=["roc_auc", "average_precision", "balanced_accuracy", "f1"],
                 error_score=np.nan, n_jobs=1,
             )
-            mode_result["scores"][name] = {
+            metric_values = {
                 metric: finite_mean(scores[f"test_{metric}"])
                 for metric in ["roc_auc", "average_precision", "balanced_accuracy", "f1"]
             }
-            mode_result["scores"][name]["fold_count"] = int(len(scores["test_roc_auc"]))
+            if any(value is None for value in metric_values.values()):
+                mode_result["scores"][name] = {
+                    "status": "NOT_ESTIMABLE",
+                    "reason": "At least one fold produced a non-finite metric.",
+                }
+            else:
+                mode_result["scores"][name] = {**metric_values, "fold_count": int(len(folds))}
         except Exception as exc:
-            mode_result["scores"][name] = {"error": f"{type(exc).__name__}: {exc}"}
+            mode_result["scores"][name] = {"status": "ERROR", "error": f"{type(exc).__name__}: {exc}"}
     result["validation"][mode] = mode_result
 
 # Kept explicitly diagnostic; no patient/site grouping is inferred from row order.
