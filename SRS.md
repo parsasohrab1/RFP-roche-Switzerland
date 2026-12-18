@@ -28,7 +28,7 @@ FastAPI REST backend, SQLite local demo (PostgreSQL for deployment), responsive 
 Security: no public patient-data upload; secrets via environment. Privacy: data minimisation and pseudonymisation. Reproducibility: fixed seeds, versioned schemas and manifests. Explainability: feature importance/calibration. Accessibility: responsive and keyboard operable. Invalid input must not be silently coerced.
 
 ## API
-GET /api/health, /api/summary, /api/datasets, /api/coverage, /api/quality, /api/audit, /api/registry/datasets, /api/cohorts, /api/cohorts/{cohort_key}/preview. POST /api/registry/datasets (admin only), POST /api/cohorts (admin/clinician/analyst). CSV ingestion remains disabled in public demo.
+GET /api/health, /api/summary, /api/datasets, /api/coverage, /api/quality, /api/audit, /api/registry/datasets, /api/cohorts, /api/cohorts/{cohort_key}/preview, /api/models. POST /api/registry/datasets (admin only), POST /api/cohorts (admin/clinician/analyst). CSV ingestion remains disabled in public demo.
 
 ## Data model
 Dataset(id,name,source_url,licence,access_date,provenance,synthetic_flag,checksum); Observation(record_id,cohort_id,site_id,visit_date,age_band,sex,diagnosis_code,modality,laterality,visual_acuity,central_subfield_thickness,treatment,followup_days,source_dataset); DatasetRegistration(dataset_key,display_name,source_uri,license_id,checksum_sha256,record_count,is_synthetic,schema_version,source_accessed_at,registered_at,registered_by); CohortDefinition(cohort_key,display_name,dataset_file,criteria,definition_version,created_by,created_at); QualityMetric(dataset_id,field_name,denominator,observed_count,missing_count,completeness,rule_version); AuditEvent(timestamp,actor,action,object_id,details).
