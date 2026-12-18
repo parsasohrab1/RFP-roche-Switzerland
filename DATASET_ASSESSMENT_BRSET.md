@@ -93,3 +93,27 @@ No BRSET or other external-cohort performance result is claimed in this reposito
 - MESSIDOR provider terms and dataset description: https://www.adcis.net/en/third-party/messidor/
 - MESSIDOR-2 provider terms and dataset description: https://www.adcis.net/en/third-party/messidor2/
 - OIA-DDR repository and dataset license: https://github.com/nkicsl/DDR-dataset
+
+
+## 7. Additional candidate: FDR26 (Morocco, Zenodo)
+
+**Status: promising candidate for rights and metadata verification; not yet approved for model evaluation.**
+
+- Dataset record: [FDR26 on Zenodo, DOI 10.5281/zenodo.23101200](https://doi.org/10.5281/zenodo.23101200).
+- Associated data descriptor: [FDR26: A fundus dataset for diabetic retinopathy](https://doi.org/10.1016/j.dib.2026.113379).
+- The publication describes 3,000 fundus images from 1,918 patients at a university hospital in Oujda, Morocco, with five-stage ALFEDIAM grading by consensus of four ophthalmologists; the paper reports Fleiss' kappa of 0.85.
+- Zenodo record 23101200 lists CC BY 4.0 for the dataset record. This is materially more permissive than BRSET's research-only credentialed license, but the license must be checked against the actual downloaded files, embedded third-party material, consent/ethics statements, and any restrictions in the data descriptor. Do not infer that every component or derived mask is necessarily covered solely by the record-level license.
+- A separate earlier Zenodo record (DOI 10.5281/zenodo.20605487) lists both CC BY 4.0 and MIT. Prefer the article-linked record 23101200 as the current candidate, but reconcile versions and file provenance before use.
+- The Zenodo file listing includes fundus image archives, metadata spreadsheet, and vessel segmentation archive. The paper describes patient-level clinical metadata. The accessible record description does not by itself establish that a stable patient identifier is present in the released spreadsheet or that patient-level grouping can be performed. Inspect the data dictionary and actual metadata after lawful download.
+- Labels use ALFEDIAM stages, not IDRiD's ICDDR/ICDR labels. Prepare and approve a clinically justified mapping before any comparison; do not silently map categories by numeric equality.
+- The reported vessel masks are described as model-derived / incorporated complementary annotations. They should not be treated as independent expert ground truth without verifying provenance and annotation protocol.
+
+### Proposed gate before external testing
+
+1. Confirm the current Zenodo record, exact file checksums, and license attached to each file.
+2. Review the article's ethics, consent, de-identification, and data-sharing statements; request written clarification from the authors if patient grouping, commercial use, or downstream model evaluation remains ambiguous.
+3. Inspect metadata columns locally in an authorized environment; confirm patient-level grouping key, image-to-label integrity, camera/site metadata, and whether images from a patient can be isolated in a single split.
+4. Pre-register ALFEDIAM-to-target-label mapping and evaluation endpoints; freeze the existing OphthaBridge model, preprocessing, thresholds, and code before external inference.
+5. Keep images and patient-level metadata out of this public repository. Commit only scripts, schema documentation, aggregate non-identifying summaries, and approved checksums.
+
+**Decision:** FDR26 is the leading public-license candidate to investigate for a Morocco-based external cohort, ahead of BRSET for a product-oriented evaluation, subject to the above legal and technical gates. This is not a statement that commercial use is automatically authorized or that patient-level leakage controls are already feasible. No FDR26 files have been downloaded or evaluated in this repository.
