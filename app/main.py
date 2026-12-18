@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.quality import profile_dataframe
 from app.registry import router as registry_router
 from app.cohorts import router as cohorts_router
+from app.model_registry import router as models_router
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "processed"
