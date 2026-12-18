@@ -1,1 +1,113 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OphthaBridge AI</title><link rel="stylesheet" href="/static/style.css"></head><body><header><b>OphthaBridge AI</b><span>Clinical data quality · RWE · Research demo</span></header><main><section class="hero"><p>OPHTHALMOLOGY DATA INTELLIGENCE</p><h1>Make clinical evidence more complete, connected and traceable.</h1><p>Explore dataset coverage and data-quality indicators. Not a diagnostic device.</p></section><section class="grid"><article><small>DATASETS</small><strong id="datasets">—</strong></article><article><small>RECORDS</small><strong id="records">—</strong></article><article><small>MODE</small><strong>Research only</strong></article></section><section class="panel"><div class="heading"><h2>Field coverage</h2><button id="refresh">Refresh</button></div><div id="coverage">Loading…</div></section><section class="panel"><h2>Dataset registry</h2><div id="registry">Loading…</div></section><footer>Never enter identifiable patient data. Synthetic records are labelled. No clinical decision support.</footer></main><script>async function load(){const [s,c,d]=await Promise.all(['/api/summary','/api/coverage','/api/datasets'].map(u=>fetch(u).then(r=>r.json())));document.querySelector('#datasets').textContent=s.datasets;document.querySelector('#records').textContent=s.records;document.querySelector('#coverage').innerHTML=(c.fields||[]).map(x=>'<div class="metric"><span>'+x.field+'</span><b>'+Math.round(x.coverage*100)+'%</b><div class="bar"><i style="width:'+(x.coverage*100)+'%"></i></div></div>').join('')||c.message;document.querySelector('#registry').textContent=d.map(x=>x.file+(x.synthetic?' · SYNTHETIC':' · IMPORTED')).join(' | ')||'No datasets registered'}document.querySelector('#refresh').onclick=load;load().catch(e=>document.querySelector('#coverage').textContent=e);</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OphthaBridge AI</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header><b>OphthaBridge AI</b><span>Clinical data quality · Interoperability · RWE</span></header>
+  <main>
+    <section class="hero">
+      <p>OPHTHALMOLOGY DATA INTELLIGENCE</p>
+      <h1>Make clinical evidence more complete, connected and traceable.</h1>
+      <p>Explore aggregate dataset coverage, provenance status and data-quality signals.</p>
+      <strong class="notice">Research prototype only — not a diagnostic or clinical decision-support device.</strong>
+    </section>
+    <section class="grid">
+      <article><small>DATASETS</small><strong id="datasets">—</strong></article>
+      <article><small>RECORDS</small><strong id="records">—</strong></article>
+      <article><small>MODE</small><strong>Research only</strong></article>
+    </section>
+    <section class="panel">
+      <div class="heading"><h2>Dataset quality checks</h2><button id="refresh">Refresh</button></div>
+      <p class="muted">Aggregate-only checks. No patient-level records or values are displayed.</p>
+      <div id="quality" aria-live="polite">Loading quality profile…</div>
+    </section>
+    <section class="panel"><h2>Field coverage</h2><div id="coverage">Loading…</div></section>
+    <section class="panel"><h2>Dataset registry</h2><div id="registry">Loading…</div></section>
+    <footer>Never enter identifiable patient data. Synthetic records are explicitly labelled. Public CSV upload is disabled. No output may be used for diagnosis, triage or treatment.</footer>
+  </main>
+<script>
+const el = (tag, cls, value) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (value !== undefined) node.textContent = String(value);
+  return node;
+};
+async function getJSON(url) {
+  const response = await fetch(url, {headers: {"Accept": "application/json"}});
+  if (!response.ok) throw new Error("Request failed: " + url + " (" + response.status + ")");
+  return response.json();
+}
+function renderQuality(payload) {
+  const root = document.querySelector("#quality");
+  root.replaceChildren();
+  (payload.datasets || []).forEach(dataset => {
+    const card = el("div", "quality-card");
+    card.append(el("h3", "", dataset.dataset));
+    if (dataset.status === "unreadable") {
+      card.append(el("p", "warning", "Dataset could not be read"));
+    } else {
+      const stats = el("div", "quality-stats");
+      [
+        ["Records", dataset.records],
+        ["Missing cells", dataset.missing_cells],
+        ["Exact duplicate rows", dataset.exact_duplicate_rows],
+        ["Duplicate identifier rows", dataset.duplicate_identifier_rows ?? "Not available"],
+        ["Synthetic status", dataset.synthetic_status ?? "Unknown"]
+      ].forEach(([label, value]) => {
+        const item = el("div", "quality-stat");
+        item.append(el("small", "", label), el("b", "", value));
+        stats.append(item);
+      });
+      card.append(stats);
+      const violations = dataset.range_violations || {};
+      const entries = Object.entries(violations);
+      card.append(el("p", entries.some(([,n]) => n > 0) ? "warning" : "muted",
+        entries.length ? "Range violations: " + entries.map(([name,n]) => name + " = " + n).join(" · ") : "No configured numeric range rules apply."));
+    }
+    root.append(card);
+  });
+  if (!root.childElementCount) root.append(el("p", "muted", "No processed datasets registered."));
+}
+function renderCoverage(payload) {
+  const root = document.querySelector("#coverage");
+  root.replaceChildren();
+  (payload.fields || []).forEach(field => {
+    const row = el("div", "metric");
+    row.append(el("span", "", field.field), el("b", "", Math.round(field.coverage * 100) + "%"));
+    const bar = el("div", "bar");
+    const fill = el("i");
+    fill.style.width = (field.coverage * 100) + "%";
+    bar.append(fill);
+    row.append(bar);
+    root.append(row);
+  });
+  if (!root.childElementCount) root.append(el("p", "muted", payload.message || "No coverage data."));
+}
+async function load() {
+  const [summary, coverage, datasets, quality] = await Promise.all([
+    getJSON("/api/summary"), getJSON("/api/coverage"),
+    getJSON("/api/datasets"), getJSON("/api/quality")
+  ]);
+  document.querySelector("#datasets").textContent = summary.datasets;
+  document.querySelector("#records").textContent = summary.records;
+  renderCoverage(coverage);
+  renderQuality(quality);
+  const registry = document.querySelector("#registry");
+  registry.replaceChildren();
+  datasets.forEach(item => {
+    registry.append(el("p", "", item.file + (item.synthetic ? " · SYNTHETIC" : " · IMPORTED / VERIFY PROVENANCE")));
+  });
+  if (!registry.childElementCount) registry.append(el("p", "muted", "No datasets registered."));
+}
+document.querySelector("#refresh").addEventListener("click", () => load().catch(showError));
+function showError(error) {
+  document.querySelector("#quality").textContent = "Unable to load dashboard data: " + error.message;
+}
+load().catch(showError);
+</script>
+</body>
+</html>
