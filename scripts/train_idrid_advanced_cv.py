@@ -45,7 +45,9 @@ def extract_features(path: Path) -> np.ndarray:
         blocks.append(hog(channel, orientations=9, pixels_per_cell=(8, 8),
                           cells_per_block=(2, 2), block_norm="L2-Hys",
                           transform_sqrt=True, feature_vector=True).astype(np.float32))
-    lbp = local_binary_pattern(green, P=16, R=2, method="uniform")
+    # LBP expects integer-valued input; quantize the normalized green channel.
+    green_uint8 = np.clip(green * 255.0, 0, 255).astype(np.uint8)
+    lbp = local_binary_pattern(green_uint8, P=16, R=2, method="uniform")
     lbp_hist, _ = np.histogram(lbp, bins=np.arange(0, 20), range=(0, 19), density=True)
     color_hist, stats = [], []
     for channel in range(3):
