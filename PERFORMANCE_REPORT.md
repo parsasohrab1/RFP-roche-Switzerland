@@ -60,23 +60,26 @@ Because the five DR grades have a defined severity order, ordinal MAE and RMSE c
 The historical run failed to identify No-DR or Mild-DR cases, but the holdout image mapping was contaminated; this observation is not a valid estimate of model sensitivity.
 
 
-## 6A. Corrected-import audit result — evaluation blocked
+## 6A. Original-source integrity audit — evaluation blocked
 
-The corrected importer was executed in GitHub Actions run 50241110202 on commit 047bf3c0. The official 413/103 split and image download completed, but the advanced evaluation stopped at the cross-split exact-hash integrity gate. The uploaded audit artifact was retrieved and inspected.
+The original Zenodo source archive was downloaded and its MD5 verified against the expected value. The official archive contains 413 training images and 103 test images, with matching label-row counts. The source-level audit found one exact SHA-256 image match across the official partitions:
 
-It contains **one exact duplicate hash affecting two records**:
+| Record | Split | Retinopathy grade | DME grade |
+|---|---|---:|---:|
+| test:IDRiD_064 | test | 3 | 0 |
+| train:IDRiD_118 | train | 0 | 0 |
 
-| Record | Source image name | Split | Numeric label |
-|---|---|---|---:|
-| train:0 | IDRiD_118.jpg | train | 0 |
-| test:88 | IDRiD_064.jpg | test | 3 |
+Both records resolve to the same image-byte SHA-256:
 
-Both extracted payloads have SHA-256 505330878f4d4186a71b8001570100b82b6b05cb431e81e2c259d8c584314708. Thus the same exact image bytes are assigned different numeric labels in the mirror metadata. This is a material source image-to-label integrity conflict, not merely an identical basename or a harmless duplicate. The workflow correctly stopped; no new model metrics were produced or published. The two-row, non-identifying audit is preserved at reports/idrid-duplicate-image-audit.csv with its decision metadata in reports/idrid-duplicate-image-audit.json.
+`505330878f4d4186a71b8001570100b82b6b05cb431e81e2c259d8c584314708`
 
+The verified source archive is `B. Disease Grading.zip` from Zenodo record `17219542`; expected and calculated archive MD5 are both `b9239a4b956021a1cf0225522f11f58f`. The two records have a conflicting retinopathy grade and matching DME grade. This is an integrity exception in the official archive itself, not only a mirror-import issue.
 
-**Original-source cross-check context:** the IDRiD Grand Challenge data page describes 516 images, says expert reviewers verified that no image was duplicated, and states that image-level DR/DME grading for all 516 images is supplied in a CSV. This makes the mirror-side identical-byte/different-label finding especially important to resolve against the original archive and grading CSV; it does not by itself establish which mirror record is wrong. References: https://idrid.grand-challenge.org/Data/ and Porwal et al., Data 2018, https://doi.org/10.3390/data3030025.
+The workflow stopped before training-only CV and V2 evaluation. The duplicate audit was uploaded successfully as artifact `idrid-train-test-duplicate-audit` in [GitHub Actions run 50243961998](https://github.com/parsasohrab1/RFP-roche-Switzerland/actions/runs/50243961998). The artifact was inspected and its two-row evidence has been committed to:
+- `reports/idrid-source-integrity-audit.json`
+- `reports/idrid-source-integrity-audit.csv`
 
-**Required resolution:** compare both records against the original IDRiD source archive and authoritative annotations; verify whether the mirror has mismatched image payloads, labels, or record ordering. Do not infer the correct label from filename, alter labels, remove either record, or reassign a split without source evidence and a documented protocol. Until resolved, the current 103-image holdout is not eligible for performance reporting.
+**Decision:** do not silently deduplicate, relabel, move, or exclude either record. Obtain a written clarification or corrected release from the dataset owner, or formally exclude IDRiD from model performance claims under a pre-specified protocol. Until then, no holdout metric or V2 performance claim is valid. Historical numerical results in this report remain withdrawn and must not be used in proposals, publications or product claims.
 
 ## 7. Validation limitations and next work
 
