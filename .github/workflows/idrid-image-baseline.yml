@@ -8,6 +8,7 @@ on:
       - "scripts/train_idrid_hog_svm.py"
       - "scripts/train_idrid_ordinal_svm.py"
       - "scripts/train_idrid_feature_fusion_cv.py"
+      - "scripts/train_idrid_advanced_cv.py"
       - "requirements.txt"
       - ".github/workflows/idrid-image-baseline.yml"
   workflow_dispatch:
@@ -41,6 +42,8 @@ jobs:
         run: python scripts/train_idrid_ordinal_svm.py
       - name: Run fundus feature-fusion cross-validation on training split only
         run: python scripts/train_idrid_feature_fusion_cv.py
+      - name: Train advanced candidates with training-only cross-validation
+        run: python scripts/train_idrid_advanced_cv.py
       - name: Prepare tracked evaluation reports
         run: |
           mkdir -p reports
@@ -48,6 +51,7 @@ jobs:
           cp artifacts/idrid/idrid_hog_svm_metrics.json reports/idrid-hog-svm-metrics.json
           cp artifacts/idrid/idrid_ordinal_svm_metrics.json reports/idrid-ordinal-svm-metrics.json
           cp artifacts/idrid/idrid_fundus_feature_fusion_cv.json reports/idrid-fundus-feature-fusion-cv.json
+          cp artifacts/idrid/idrid_advanced_cv_metrics.json reports/idrid-advanced-cv-metrics.json
           python - <<'PY'
           import json
           from pathlib import Path
@@ -117,13 +121,14 @@ jobs:
             reports/idrid-hog-svm-metrics.json
             reports/idrid-ordinal-svm-metrics.json
             reports/idrid-fundus-feature-fusion-cv.json
+            reports/idrid-advanced-cv-metrics.json
           if-no-files-found: error
           retention-days: 30
       - name: Publish measured metrics to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-ordinal-svm-metrics.json reports/idrid-fundus-feature-fusion-cv.json reports/idrid-baseline-summary.md
+          git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-ordinal-svm-metrics.json reports/idrid-fundus-feature-fusion-cv.json reports/idrid-advanced-cv-metrics.json reports/idrid-baseline-summary.md
           if ! git diff --cached --quiet; then
             git commit -m "Publish IDRiD model comparison metrics"
           fi
