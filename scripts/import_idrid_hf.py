@@ -96,9 +96,9 @@ def main():
     for split in ("train", "test"):
         raw_csv = zf.read(label_paths[split]).decode("utf-8-sig")
         reader = csv.DictReader(io.StringIO(raw_csv))
-        image_col = find_column(reader.fieldnames, ["imageno", "imagenumber", "image"])
-        dr_col = find_column(reader.fieldnames, ["drgrade", "diseaseseveritygrade"])
-        dme_col = find_column(reader.fieldnames, ["riskofdme", "dmegrade", "dmerisk"])
+        image_col = find_column(reader.fieldnames, ["imagename", "imageno", "imagenumber", "image"])
+        dr_col = find_column(reader.fieldnames, ["retinopathygrade", "drgrade", "diseaseseveritygrade"])
+        dme_col = find_column(reader.fieldnames, ["riskofmacularedema", "riskofdme", "dmegrade", "dmerisk"])
         seen = set()
         for record_row in reader:
             image_id = str(record_row[image_col]).strip()
