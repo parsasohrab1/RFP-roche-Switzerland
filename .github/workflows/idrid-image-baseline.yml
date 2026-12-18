@@ -65,6 +65,8 @@ jobs:
             f"- Accuracy: {h['accuracy']:.4f}",
             f"- Balanced accuracy: {h['balanced_accuracy']:.4f}",
             f"- Macro-F1: {h['macro_f1']:.4f}",
+            f"- Ordinal MAE: {h['ordinal_mae']:.4f}",
+            f"- Ordinal RMSE: {h['ordinal_rmse']:.4f}",
             f"- Prediction counts: {h['prediction_counts']}",
             "",
             "Do not use this holdout for model selection, tuning, or claims of independent generalization.",
