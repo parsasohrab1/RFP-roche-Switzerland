@@ -1,45 +1,26 @@
-# IDRiD image models — evaluation report
+# IDRiD image-model evaluation — corrected status
 
-> Research experiments only. Not clinically validated and not for clinical use.
+> Research-only experiments. No model in this repository is clinically validated or intended for diagnosis or treatment decisions.
 
-## Pixel logistic-regression baseline
-- Accuracy: 0.2136
-- Balanced accuracy: 0.2040
-- Macro-F1: 0.1563
+## Data-integrity correction
 
-## HOG + LinearSVC
-- Training-only 3-fold CV macro-F1: 0.3098
-- Holdout accuracy: 0.2136
-- Holdout balanced accuracy: 0.2040
-- Holdout macro-F1: 0.1563
-- Prediction agreement with pixel baseline: 1.0
-- Identical predictions to pixel baseline: True
+The previously published official-holdout metrics in this report are **withdrawn and must not be cited**. A basename-only image-path collision in the earlier import pipeline caused records from the two partitions to resolve to reused image bytes. The historical JSON report records this finding and marks its holdout metrics invalid.
 
-## Ordinal HOG + LinearSVC
-- Training-only 3-fold CV macro-F1: 0.3095
-- Holdout accuracy: 0.2136
-- Holdout balanced accuracy: 0.2040
-- Holdout macro-F1: 0.1563
-- Prediction agreement with pixel baseline: 1.0
+The replacement importer now retrieves the original IDRiD disease-grading archive, verifies its published archive checksum, preserves split-qualified image filenames, checks label/image correspondence, and fails closed on exact train/test image-hash overlap. The new evaluation workflow must complete successfully before any replacement results are reported.
 
-## Fundus feature-fusion SVC (training-only model selection; one-time official holdout evaluation)
-- Features: 4429
-- Best parameters: {'svc__C': 0.1, 'svc__gamma': 'scale', 'svc__kernel': 'linear'}
-- 3-fold CV macro-F1: 0.3345
-- Fold macro-F1: [0.3223116405397891, 0.35958709651031107, 0.32166630754866044]
-- Holdout accuracy: 0.2136
-- Holdout balanced accuracy: 0.2040
-- Holdout macro-F1: 0.1563
-- Official holdout evaluated once after training-only model selection; not used for tuning.
+## Historical training-only experiment (not a current performance claim)
 
-## HOG/SVM selected parameters
-- {'svm__C': 0.01}
+An earlier fundus-feature-fusion experiment reported a training-only 3-fold stratified CV macro-F1 of 0.3345 (fold values: 0.3223, 0.3596, 0.3217). This is a historical exploratory result from the prior pipeline, not a verified result from the corrected original-archive import and not evidence of clinical performance.
 
-## Validation limitations
-- Official holdout contains 103 images; dataset is small and imbalanced.
-- Patient/site identifiers are absent, so grouped validation is unavailable.
-- No external cohort, calibration, prospective or subgroup fairness validation.
-- The same official holdout has been used for earlier baseline comparisons; this is not an external validation cohort.
-- Neither experiment is approved or intended for clinical diagnosis.
+## Current evaluation protocol
 
-Metrics are reported as measured. No improvement claim is made unless supported by the holdout results.
+- Re-import the original archive and verify source checksum, official 413/103 partition counts, label mapping, and exact image hashes.
+- Select candidate models using stratified cross-validation on the training partition only.
+- Report fold-level macro-F1 and dispersion for every candidate; do not select or tune using the official holdout.
+- Treat the official holdout as previously exposed diagnostic data only. It is not independent validation.
+- Do not claim patient-level generalization: patient identifiers are not supplied in the current dataset metadata.
+- Require an independent external cohort and prospective clinical evaluation before making generalization or clinical-readiness claims.
+
+## Status
+
+The corrected evaluation workflow has been triggered, but the latest observed run has not produced job steps or artifacts yet. Consequently, no corrected v1-versus-v2 comparison or new performance metrics are available at this time.
