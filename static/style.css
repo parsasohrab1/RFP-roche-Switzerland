@@ -9,3 +9,12 @@
 .quality-stat small{display:block;color:#64748b;font-size:11px}
 .quality-stat b{display:block;margin-top:5px;font-size:16px;overflow-wrap:anywhere}
 .warning{color:#9a3412;font-size:13px}
+
+.cohort-form{display:grid;grid-template-columns:1fr;gap:7px;margin:14px 0}
+.cohort-form label,#cohort-panel>label{font-size:12px;font-weight:650;color:#475569;margin-top:7px}
+.cohort-form input,.cohort-form select,.cohort-form textarea,#cohort-token{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:inherit;background:#fff;color:#14243a}
+.cohort-form textarea{font-family:ui-monospace,monospace;font-size:12px}
+.cohort-actions{justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:12px 0}
+#load-cohorts{background:#475569}
+.cohort-row{border-top:1px solid #e2e8f0;padding:10px 0;display:grid;gap:5px}
+@media(min-width:700px){.cohort-form{grid-template-columns:180px 1fr;align-items:center}.cohort-form textarea{grid-column:2}}
