@@ -1,7 +1,13 @@
+import sys
+from pathlib import Path
+
 import pandas as pd
 import pytest
 from pydantic import ValidationError
 from fastapi import HTTPException
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from app.cohorts import Criterion, CohortCreate, _apply_criteria, _dataset_path
 
