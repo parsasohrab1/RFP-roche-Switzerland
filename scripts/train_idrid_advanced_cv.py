@@ -22,7 +22,7 @@ from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score, balanced_accuracy_score, classification_report,
-    confusion_matrix, f1_score,
+    confusion_matrix, f1_score, mean_absolute_error, mean_squared_error,
 )
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
@@ -179,6 +179,9 @@ def main():
             "accuracy": float(accuracy_score(y_test, pred)),
             "balanced_accuracy": float(balanced_accuracy_score(y_test, pred)),
             "macro_f1": float(f1_score(y_test, pred, average="macro", zero_division=0)),
+            "ordinal_mae": float(mean_absolute_error(y_test, pred)),
+            "ordinal_rmse": float(mean_squared_error(y_test, pred) ** 0.5),
+            "ordinal_metric_interpretation": "Secondary ordinal-grade error; assumes adjacent grades are equally spaced and is not a clinical utility measure.",
             "confusion_matrix": confusion_matrix(y_test, pred, labels=LABELS).tolist(),
             "classification_report": classification_report(
                 y_test, pred, labels=LABELS, target_names=LABEL_NAMES,
@@ -192,7 +195,7 @@ def main():
             "No patient/site identifiers are available for grouped validation.",
             "External cohort validation, calibration, prospective testing and subgroup analysis remain outstanding.",
             "Small and imbalanced dataset, especially the mild-DR class.",
-            "MAE/RMSE are not primary metrics for categorical five-class grading.",
+            "Ordinal MAE/RMSE are secondary only and assume equally spaced grades; they are not clinical utility measures.",
         ],
     }
     out = ROOT / "artifacts/idrid"
