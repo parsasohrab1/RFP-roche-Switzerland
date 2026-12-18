@@ -103,3 +103,14 @@ The workflow stopped before training-only CV and V2 evaluation. The duplicate au
 - `.github/workflows/idrid-image-baseline.yml`
 
 All numeric values above are transcribed from the committed evaluation artifacts. No additional metrics have been inferred or fabricated.
+
+
+## 9. Reproducible synthetic benchmark provenance
+
+The CI benchmark pipeline now emits two downloadable evidence files:
+- `artifacts/model_comparison.json`: model diagnostics and validation-mode outputs.
+- `artifacts/model_run_manifest.json`: dataset SHA-256, source-code commit, UTC execution timestamp, Python/platform details, model names, validation-mode availability and evidence tier.
+
+The benchmark labels metrics `synthetic_only` only when every row is explicitly marked synthetic. Otherwise it labels the run `unverified_dataset`; it does not infer a real-world or clinical evidence tier from the filename. Random train/test split metrics are named diagnostic random-split metrics and are not represented as verified held-out validation. Grouped CV remains unavailable when reliable patient/site grouping identifiers are absent.
+
+CI uploads these files as the `synthetic-model-benchmark-evidence` artifact for 30 days. These artifacts support pipeline reproducibility only; they do not resolve the IDRiD source-level duplicate conflict or create clinical evidence.
