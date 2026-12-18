@@ -17,3 +17,12 @@ jobs:
       - run: python scripts/generate_synthetic.py
       - run: python scripts/benchmark_models.py --input data/processed/synthetic_cohort.csv
       - run: pytest -q
+      - name: Upload reproducible benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-model-benchmark-evidence
+          path: |
+            artifacts/model_comparison.json
+            artifacts/model_run_manifest.json
+          if-no-files-found: error
+          retention-days: 30
