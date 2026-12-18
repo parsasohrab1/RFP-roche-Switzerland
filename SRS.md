@@ -19,7 +19,7 @@ FastAPI REST backend, SQLite local demo (PostgreSQL for deployment), responsive 
 Security: no public patient-data upload; secrets via environment. Privacy: data minimisation and pseudonymisation. Reproducibility: fixed seeds, versioned schemas and manifests. Explainability: feature importance/calibration. Accessibility: responsive and keyboard operable. Invalid input must not be silently coerced.
 
 ## API
-GET /api/health, /api/summary, /api/datasets, /api/coverage, /api/audit. CSV ingestion remains disabled in public demo.
+GET /api/health, /api/summary, /api/datasets, /api/coverage, /api/quality, /api/audit. CSV ingestion remains disabled in public demo.
 
 ## Data model
 Dataset(id,name,source_url,licence,access_date,provenance,synthetic_flag,checksum); Observation(record_id,cohort_id,site_id,visit_date,age_band,sex,diagnosis_code,modality,laterality,visual_acuity,central_subfield_thickness,treatment,followup_days,source_dataset); QualityMetric(dataset_id,field_name,denominator,observed_count,missing_count,completeness,rule_version); AuditEvent(timestamp,actor,action,object_id,details).
