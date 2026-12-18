@@ -32,6 +32,16 @@ jobs:
         run: python scripts/import_idrid_hf.py
       - name: Select candidate models using training-only 5-fold CV and audit holdout once
         run: python scripts/train_idrid_advanced_cv.py
+      - name: Upload duplicate-image audit even when evaluation stops
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: idrid-train-test-duplicate-audit
+          path: |
+            artifacts/idrid/train_test_duplicate_image_audit.csv
+            artifacts/idrid/train_test_duplicate_image_audit.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Prepare tracked report
         run: |
           cp artifacts/idrid/idrid_advanced_cv_metrics.json reports/idrid-advanced-cv-metrics.json
