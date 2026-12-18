@@ -60,3 +60,7 @@ def test_cohort_definition_is_versioned_and_limits_criteria():
             dataset_file="synthetic_cohort.csv",
             criteria=[{"field": "record_id", "operator": "eq", "value": "r1"}],
         )
+
+def test_categorical_criterion_rejects_non_string_values():
+    with pytest.raises(ValidationError):
+        Criterion(field="diagnosis_code", operator="eq", value=123)
