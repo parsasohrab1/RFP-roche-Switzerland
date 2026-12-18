@@ -43,18 +43,18 @@ No identifiable patient data belongs in this public repository. Use only data wi
 Roche's 2026 call seeks scalable solutions for standardised capture, interoperability and actionable insights in ophthalmology RWD. PDF proposal and 2-minute video due 31 December 2026. Official call: https://www.roche.com/stories/ophthalmology-network/ophtha-innovation-challenge
 
 ## Current maturity
-The repository now includes a reproducible public IDRiD ingestion and image-model evaluation workflow. The official split was imported (413 training / 103 test images), and pixel, HOG, ordinal-HOG and feature-fusion experiments completed in GitHub Actions. This is still a research prototype, not a clinically validated medical device.
+The repository includes an automated original-source IDRiD ingestion and model-evaluation workflow. The Zenodo archive checksum and expected 413/103 split counts have been verified. The original archive itself contains one exact image hash across the training and test partitions, so model evaluation is deliberately blocked while the affected records and labels are audited. No new V2 performance result is available. This is still a research prototype, not a clinically validated medical device.
 
 ## IDRiD fundus image experiments — evidence status
 
-**All previously published IDRiD holdout metrics are withdrawn.** A corrected-import audit identified an exact image-byte match between a training record and a test record with conflicting labels. The original-source cross-check workflow is being used to resolve the image-to-label mapping. Until the original archive and grading CSV are matched and the integrity gate passes, there are no valid holdout performance figures to report.
+**All previously published IDRiD holdout metrics are withdrawn.** An earlier mirror-derived audit identified an exact image-byte match between a training record and a test record with conflicting labels. The subsequent original-source check independently confirmed one exact image hash across the official train/test partitions. The source-level audit now records both records and their expert CSV labels; until that audit is reviewed and a corrected source release or documented exclusion is available, there are no valid holdout performance figures to report.
 
 Historical metric JSON files are retained only for audit traceability and must not be interpreted as current performance. The training workflow is also not a clinical validation study. See [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) for the documented conflict, audit evidence and release criteria.
 
 
 ## Product maturity and next-stage roadmap
 
-- [Product maturity assessment and release gates](PRODUCT_MATURITY_ROADMAP.md)
+- [Product maturity assessment and release gates](PRODUCT_MATURITY_ROADMAP.md)\n- [Dataset registry API and governance guide](DATASET_REGISTRY.md)
 - Aggregate quality profiling is available at /api/quality in the research dashboard. It reports dataset-level missingness, duplicate rows/identifiers and configured numeric range checks; it does not expose row-level patient data.
 
 ## External validation planning
