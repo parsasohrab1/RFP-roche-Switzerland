@@ -11,6 +11,9 @@ The benchmark has been upgraded as a reproducible research comparison. It is not
 
 All preprocessing is inside a scikit-learn Pipeline and is fitted separately inside each training fold, preventing preprocessing leakage across folds.
 
+## Candidate selection policy
+The benchmark may nominate a research candidate only from the highest mean AUROC under patient-grouped GroupKFold. If complete patient identifiers or finite grouped scores are unavailable, no candidate is selected; random holdout or site-only results are not fallback selection criteria. This is a research prioritization rule, not a clinical deployment decision. The selection helper is isolated in `app/model_selection.py` and covered by tests.
+
 ## Evaluation outputs
 For the diagnostic random split, the pipeline records AUROC, AUPRC, accuracy, balanced accuracy, precision, sensitivity, specificity, F1, Matthews correlation coefficient, Brier score, confusion matrix, and the explicit 0.5 decision threshold. These metrics are diagnostics, not estimates of clinical utility or independent generalization.
 
