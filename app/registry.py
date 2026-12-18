@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -58,12 +59,29 @@ class DatasetRegistrationInput(BaseModel):
             raise ValueError("checksum_sha256 must be a 64-character hexadecimal SHA-256")
         return value
 
+    @field_validator("source_uri")
+    @classmethod
+    def require_http_source(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("source_uri must be an absolute HTTP(S) URL")
+        return value
+
     @field_validator("source_accessed_at")
     @classmethod
     def require_timezone(cls, value: datetime) -> datetime:
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("source_accessed_at must include a timezone")
-        return value
+        return value.astimezone(timezone.utc)
+
+
+def _iso_utc(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    # SQLite drops timezone metadata; registry timestamps are normalized to UTC on write.
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
 
 
 def _serialize(row: DatasetRegistration) -> dict:
@@ -76,8 +94,8 @@ def _serialize(row: DatasetRegistration) -> dict:
         "record_count": row.record_count,
         "is_synthetic": row.is_synthetic,
         "schema_version": row.schema_version,
-        "source_accessed_at": row.source_accessed_at.isoformat(),
-        "registered_at": row.registered_at.isoformat() if row.registered_at else None,
+        "source_accessed_at": _iso_utc(row.source_accessed_at),
+        "registered_at": _iso_utc(row.registered_at),
         "registered_by": row.registered_by,
         "registry_policy": "append_only_no_patient_level_data",
     }
