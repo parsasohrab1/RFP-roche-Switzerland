@@ -119,5 +119,8 @@
     "No patient/site identifiers; grouped validation cannot be performed.",
     "No external cohort validation, calibration, prospective testing or subgroup fairness analysis.",
     "Hyperparameter selection uses training data only; the official holdout is not used for tuning."
-  ]
+  ],
+  "holdout_metrics_valid": false,
+  "holdout_status": "withdrawn_due_to_train_test_image_path_collision_discovered_2026-12-18",
+  "holdout_note": "Historical holdout values retained only for audit traceability. The previous importer used basename-only paths, causing test images to reuse training image bytes where basenames overlapped. Do not cite these holdout metrics; rerun with split/shard-namespaced image paths and zero cross-split hash overlap."
 }
