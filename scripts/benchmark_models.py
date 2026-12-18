@@ -1,44 +1,222 @@
-import argparse,json,hashlib,platform,subprocess,sys
-from datetime import datetime,timezone
+"""Reproducible, research-only benchmark for OphthaBridge tabular models.
+
+Random holdout scores are diagnostics, never independent or clinical validation.
+Patient/site GroupKFold is reported only when complete grouping identifiers exist.
+"""
+import argparse
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
-import pandas as pd,numpy as np
-from sklearn.model_selection import train_test_split,GroupKFold,cross_validate
-from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
-from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import OneHotEncoder,StandardScaler
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import roc_auc_score,average_precision_score,accuracy_score
+
+import numpy as np
+import pandas as pd
 from sklearn.base import clone
-p=argparse.ArgumentParser();p.add_argument('--input',default='data/processed/synthetic_cohort.csv');p.add_argument('--target',default='diagnosis_code');p.add_argument('--patient-col',default='patient_id');p.add_argument('--site-col',default='site_id');a=p.parse_args();df=pd.read_csv(a.input)
-if a.target not in df:raise SystemExit('Target missing')
-y=(df[a.target].astype(str)=='DME').astype(int);X=df.drop(columns=[a.target,'record_id','is_synthetic',a.patient_col,a.site_col],errors='ignore')
-if y.nunique()!=2 or y.value_counts().min()<5:raise SystemExit('Insufficient binary class support')
-cat=X.select_dtypes(include=['object','bool']).columns.tolist();num=X.select_dtypes(exclude=['object','bool']).columns.tolist();prep=ColumnTransformer([('num',Pipeline([('imp',SimpleImputer(strategy='median',add_indicator=True)),('scale',StandardScaler())]),num),('cat',Pipeline([('imp',SimpleImputer(strategy='most_frequent')),('oh',OneHotEncoder(handle_unknown='ignore'))]),cat)])
-models={'LogisticRegression':LogisticRegression(max_iter=1500,class_weight='balanced',random_state=42),'RandomForest':RandomForestClassifier(n_estimators=300,min_samples_leaf=2,class_weight='balanced_subsample',random_state=42,n_jobs=-1)}
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    balanced_accuracy_score,
+    brier_score_loss,
+    confusion_matrix,
+    f1_score,
+    matthews_corrcoef,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
+from sklearn.model_selection import GroupKFold, cross_validate, train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+
+def finite_mean(values):
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    return float(np.mean(values)) if values.size else None
+
+
+def build_models():
+    models = {
+        "LogisticRegression": LogisticRegression(
+            max_iter=3000, class_weight="balanced", C=0.5,
+            solver="liblinear", random_state=42,
+        ),
+        "RandomForest": RandomForestClassifier(
+            n_estimators=500, max_depth=None, min_samples_leaf=2,
+            max_features="sqrt", class_weight="balanced_subsample",
+            random_state=42, n_jobs=-1,
+        ),
+        "ExtraTrees": ExtraTreesClassifier(
+            n_estimators=500, min_samples_leaf=2, max_features="sqrt",
+            class_weight="balanced", random_state=42, n_jobs=-1,
+        ),
+    }
+    try:
+        from xgboost import XGBClassifier
+        models["XGBoost"] = XGBClassifier(
+            n_estimators=400, max_depth=3, learning_rate=0.03,
+            min_child_weight=2, subsample=0.85, colsample_bytree=0.85,
+            reg_lambda=2.0, reg_alpha=0.05, eval_metric="logloss",
+            random_state=42, n_jobs=4,
+        )
+    except ImportError:
+        print("XGBoost not installed; skipping optional XGBoost candidate.", file=sys.stderr)
+    return models
+
+
+def evaluate_probabilities(y_true, probabilities):
+    predictions = (probabilities >= 0.5).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_true, predictions, labels=[0, 1]).ravel()
+    return {
+        "AUROC": float(roc_auc_score(y_true, probabilities)),
+        "AUPRC": float(average_precision_score(y_true, probabilities)),
+        "accuracy_at_0_5": float(accuracy_score(y_true, predictions)),
+        "balanced_accuracy_at_0_5": float(balanced_accuracy_score(y_true, predictions)),
+        "precision_at_0_5": float(precision_score(y_true, predictions, zero_division=0)),
+        "sensitivity_at_0_5": float(recall_score(y_true, predictions, zero_division=0)),
+        "specificity_at_0_5": float(tn / (tn + fp)) if (tn + fp) else None,
+        "f1_at_0_5": float(f1_score(y_true, predictions, zero_division=0)),
+        "matthews_correlation_at_0_5": float(matthews_corrcoef(y_true, predictions)),
+        "brier_score": float(brier_score_loss(y_true, probabilities)),
+        "confusion_matrix_labels_0_1": [[int(tn), int(fp)], [int(fn), int(tp)]],
+        "decision_threshold": 0.5,
+    }
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--input", default="data/processed/synthetic_cohort.csv")
+parser.add_argument("--target", default="diagnosis_code")
+parser.add_argument("--patient-col", default="patient_id")
+parser.add_argument("--site-col", default="site_id")
+args = parser.parse_args()
+
+dataset_path = Path(args.input)
+if not dataset_path.is_file():
+    raise SystemExit(f"Dataset not found: {dataset_path}")
+df = pd.read_csv(dataset_path)
+if args.target not in df.columns:
+    raise SystemExit(f"Target column not found: {args.target}")
+
+y = (df[args.target].astype(str) == "DME").astype(int)
+if y.nunique() != 2 or y.value_counts().min() < 5:
+    raise SystemExit("Insufficient binary class support (minimum 5 per class required).")
+
+drop_columns = [args.target, "record_id", "is_synthetic", args.patient_col, args.site_col]
+X = df.drop(columns=drop_columns, errors="ignore")
+if X.empty:
+    raise SystemExit("No feature columns remain after excluding identifiers and target.")
+categorical = X.select_dtypes(include=["object", "bool", "category"]).columns.tolist()
+numeric = X.select_dtypes(exclude=["object", "bool", "category"]).columns.tolist()
+transformers = []
+if numeric:
+    transformers.append(("numeric", Pipeline([
+        ("impute", SimpleImputer(strategy="median", add_indicator=True)),
+        ("scale", StandardScaler()),
+    ]), numeric))
+if categorical:
+    transformers.append(("categorical", Pipeline([
+        ("impute", SimpleImputer(strategy="most_frequent")),
+        ("one_hot", OneHotEncoder(handle_unknown="ignore")),
+    ]), categorical))
+preprocessor = ColumnTransformer(transformers, remainder="drop")
+models = build_models()
+
+dataset_sha256 = hashlib.sha256(dataset_path.read_bytes()).hexdigest()
 try:
- from xgboost import XGBClassifier
- models['XGBoost']=XGBClassifier(n_estimators=300,max_depth=4,learning_rate=.04,subsample=.85,colsample_bytree=.85,eval_metric='logloss',random_state=42,n_jobs=4)
-except ImportError:print('XGBoost not installed; install optional dependency to benchmark it')
-dataset_path=Path(a.input)
-dataset_hash=hashlib.sha256(dataset_path.read_bytes()).hexdigest()
-try: code_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True,stderr=subprocess.DEVNULL).strip()
-except Exception: code_commit='unavailable'
-synthetic_flag=bool('is_synthetic' in df.columns and df['is_synthetic'].fillna(False).astype(str).str.lower().isin(['true','1']).all())
-evidence_tier='synthetic_only' if synthetic_flag else 'unverified_dataset'
-res={'input':a.input,'rows':len(df),'models':{},'validation':{},'provenance':{'dataset_sha256':dataset_hash,'code_commit':code_commit,'executed_at_utc':datetime.now(timezone.utc).isoformat(),'python_version':platform.python_version(),'platform':platform.platform(),'synthetic_dataset_confirmed':synthetic_flag,'evidence_tier':evidence_tier,'metric_interpretation':'Development diagnostics only; random holdout and internal CV are not independent clinical or external validation.'}}
-for mode,col in [('patient_level',a.patient_col),('site_level',a.site_col)]:
- if col not in df or df[col].isna().any() or df[col].nunique()<2:res['validation'][mode]={'status':'NOT_AVAILABLE','reason':'Reliable complete grouping IDs absent; random split is not a substitute.'};continue
- groups=df[col];cv=GroupKFold(n_splits=min(5,groups.nunique()));res['validation'][mode]={'status':'AVAILABLE','groups':int(groups.nunique()),'scores':{}}
- for name,est in models.items():
-  try:
-   s=cross_validate(Pipeline([('prep',clone(prep)),('model',clone(est))]),X,y,cv=cv,groups=groups,scoring=['roc_auc','average_precision'],error_score='raise');res['validation'][mode]['scores'][name]={'AUROC':float(np.mean(s['test_roc_auc'])),'AUPRC':float(np.mean(s['test_average_precision']))}
-  except Exception as e:res['validation'][mode]['scores'][name]={'error':str(e)}
-Xtr,Xte,ytr,yte=train_test_split(X,y,test_size=.25,random_state=42,stratify=y)
-for name,est in models.items():
- m=Pipeline([('prep',clone(prep)),('model',clone(est))]);m.fit(Xtr,ytr);q=m.predict_proba(Xte)[:,1];res['models'][name]={'diagnostic_random_split_AUROC':float(roc_auc_score(yte,q)),'diagnostic_random_split_AUPRC':float(average_precision_score(yte,q)),'diagnostic_random_split_accuracy':float(accuracy_score(yte,q>=.5)),'evidence_tier':evidence_tier,'not_clinical_validation':True}
-Path('artifacts').mkdir(exist_ok=True);Path('artifacts/model_comparison.json').write_text(json.dumps(res,indent=2))
-manifest={'run_type':'model_benchmark','provenance':res['provenance'],'model_names':list(res['models']),'validation_modes':{k:v['status'] for k,v in res['validation'].items()},'report_file':'model_comparison.json','clinical_use':False}
-Path('artifacts/model_run_manifest.json').write_text(json.dumps(manifest,indent=2))
-print(json.dumps(res,indent=2))
+    code_commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
+    ).strip()
+except Exception:
+    code_commit = "unavailable"
+
+synthetic_confirmed = (
+    "is_synthetic" in df.columns
+    and len(df) > 0
+    and df["is_synthetic"].notna().all()
+    and df["is_synthetic"].astype(str).str.lower().isin(["true", "1"]).all()
+)
+evidence_tier = "synthetic_only" if synthetic_confirmed else "unverified_dataset"
+result = {
+    "input": str(dataset_path),
+    "rows": int(len(df)),
+    "class_counts": {str(k): int(v) for k, v in y.value_counts().sort_index().items()},
+    "models": {},
+    "validation": {},
+    "provenance": {
+        "dataset_sha256": dataset_sha256,
+        "code_commit": code_commit,
+        "executed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "python_version": platform.python_version(),
+        "platform": platform.platform(),
+        "synthetic_dataset_confirmed": bool(synthetic_confirmed),
+        "evidence_tier": evidence_tier,
+        "metric_interpretation": (
+            "Development diagnostics only; random holdout and internal CV are not "
+            "independent clinical or external validation."
+        ),
+    },
+}
+
+# Grouped cross-validation is the preferred internal estimate when reliable IDs exist.
+for mode, column in [("patient_level", args.patient_col), ("site_level", args.site_col)]:
+    if column not in df.columns or df[column].isna().any() or df[column].nunique() < 2:
+        result["validation"][mode] = {
+            "status": "NOT_AVAILABLE",
+            "reason": "Complete, reliable grouping identifiers are absent; random split is not a substitute.",
+        }
+        continue
+    groups = df[column]
+    splitter = GroupKFold(n_splits=min(5, int(groups.nunique())))
+    mode_result = {"status": "AVAILABLE", "groups": int(groups.nunique()), "scores": {}}
+    for name, estimator in models.items():
+        pipeline = Pipeline([("preprocess", clone(preprocessor)), ("model", clone(estimator))])
+        try:
+            scores = cross_validate(
+                pipeline, X, y, groups=groups, cv=splitter,
+                scoring=["roc_auc", "average_precision", "balanced_accuracy", "f1"],
+                error_score=np.nan, n_jobs=1,
+            )
+            mode_result["scores"][name] = {
+                metric: finite_mean(scores[f"test_{metric}"])
+                for metric in ["roc_auc", "average_precision", "balanced_accuracy", "f1"]
+            }
+            mode_result["scores"][name]["fold_count"] = int(len(scores["test_roc_auc"]))
+        except Exception as exc:
+            mode_result["scores"][name] = {"error": f"{type(exc).__name__}: {exc}"}
+    result["validation"][mode] = mode_result
+
+# Kept explicitly diagnostic; no patient/site grouping is inferred from row order.
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+for name, estimator in models.items():
+    pipeline = Pipeline([("preprocess", clone(preprocessor)), ("model", clone(estimator))])
+    pipeline.fit(X_train, y_train)
+    probabilities = pipeline.predict_proba(X_test)[:, 1]
+    result["models"][name] = {
+        "diagnostic_random_split_metrics": evaluate_probabilities(y_test, probabilities),
+        "evidence_tier": evidence_tier,
+        "not_clinical_validation": True,
+        "model_configuration": estimator.get_params(deep=False),
+    }
+
+output_dir = Path("artifacts")
+output_dir.mkdir(exist_ok=True)
+(output_dir / "model_comparison.json").write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
+manifest = {
+    "run_type": "model_benchmark",
+    "provenance": result["provenance"],
+    "model_names": list(result["models"]),
+    "validation_modes": {key: value["status"] for key, value in result["validation"].items()},
+    "report_file": "model_comparison.json",
+    "clinical_use": False,
+}
+(output_dir / "model_run_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+print(json.dumps(result, indent=2, default=str))
