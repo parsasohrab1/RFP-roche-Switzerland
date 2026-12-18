@@ -13,12 +13,12 @@ The source metadata does not provide usable patient or site identifiers. Patient
 
 ## 2. Measured results on the official 103-image holdout
 
-| Model | Training-only 3-fold CV Macro-F1 | Holdout Accuracy | Holdout Balanced Accuracy | Holdout Macro-F1 |
-|---|---:|---:|---:|---:|
-| Pixel Logistic Regression baseline | Not reported | 0.2136 | 0.2040 | 0.1563 |
-| HOG + LinearSVC | 0.3098 | 0.2136 | 0.2040 | 0.1563 |
-| Ordinal HOG + LinearSVC | 0.3095 | 0.2136 | 0.2040 | 0.1563 |
-| Fundus Feature Fusion + SVC | 0.3345 | 0.2136 | 0.2040 | 0.1563 |
+| Model | Training-only CV Macro-F1 | Holdout Accuracy | Balanced Accuracy | Macro-F1 | Ordinal MAE* | Ordinal RMSE* |
+|---|---:|---:|---:|---:|---:|---:|
+| Pixel Logistic Regression baseline | Not reported | 0.2136 | 0.2040 | 0.1563 | 1.4660 | 1.8034 |
+| HOG + LinearSVC | 0.3098 | 0.2136 | 0.2040 | 0.1563 | 1.4660 | 1.8034 |
+| Ordinal HOG + LinearSVC | 0.3095 | 0.2136 | 0.2040 | 0.1563 | 1.4660 | 1.8034 |
+| Fundus Feature Fusion + SVC | 0.3345 | 0.2136 | 0.2040 | 0.1563 | 1.4660 | 1.8034 |
 
 Percent equivalents for the holdout: Accuracy **21.36%**, balanced accuracy **20.40%**, Macro-F1 **15.63%**.
 
@@ -32,9 +32,14 @@ Model selection improved the cross-validation Macro-F1 relative to the reported 
 
 The test split is small and imbalanced. The official holdout has also been used for earlier baseline comparisons, so it is not a pristine external validation cohort. The holdout must not be used for further tuning.
 
-## 4. MAE and RMSE
+## 4. Ordinal MAE and RMSE
 
-MAE and RMSE are regression error metrics and are not appropriate primary metrics for this five-class categorical grading task. They are therefore **not applicable / not reported**, rather than zero or fabricated values. Appropriate classification metrics are Accuracy, Balanced Accuracy, Macro-F1, per-class precision/recall/F1 and the confusion matrix.
+Because the five DR grades have a defined severity order, ordinal MAE and RMSE can be reported as **secondary descriptive metrics** by encoding grades 0–4 and comparing predicted versus reference grade indices. Calculated from the committed 103-image holdout confusion matrix:
+
+- Ordinal MAE: **1.4660 grades**
+- Ordinal RMSE: **1.8034 grades**
+
+*These values assume equally spaced grade indices; that assumption is not a clinical utility function. They must not replace the primary classification metrics (Accuracy, Balanced Accuracy, Macro-F1, per-class sensitivity/precision/F1 and confusion matrix). The same values apply to the listed model families because their holdout prediction arrays were identical (agreement = 1.0).
 
 ## 5. Per-class holdout results
 
