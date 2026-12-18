@@ -1,0 +1,23 @@
+{
+  "dataset": "IDRiD Disease Grading",
+  "zenodo_record_id": "17219542",
+  "archive_file": "B. Disease Grading.zip",
+  "archive_md5_expected": "b9239a4b956021a1cf0225522f11f58f",
+  "archive_md5_verified": "b9239a4b956021a1cf0225522f11f58f",
+  "archive_checksum_verified": true,
+  "archive_image_counts": {"train": 413, "test": 103},
+  "label_row_counts": {"train": 413, "test": 103},
+  "cross_split_exact_duplicate_hashes": 1,
+  "affected_records": 2,
+  "policy": "STOP: preserve official partitions; no silent deduplication, relabelling, or split reassignment",
+  "duplicate_audit": [{
+    "sha256": "505330878f4d4186a71b8001570100b82b6b05cb431e81e2c259d8c584314708",
+    "records": [
+      {"source_record_id": "test:IDRiD_064", "split": "test", "retinopathy_grade": 3, "dme_grade": 0},
+      {"source_record_id": "train:IDRiD_118", "split": "train", "retinopathy_grade": 0, "dme_grade": 0}
+    ],
+    "retinopathy_grade_conflict": true,
+    "dme_grade_conflict": false
+  }],
+  "interpretation": "The original source archive contains byte-identical image content assigned to different official partitions and conflicting retinopathy grades. This is a source-level integrity exception. No model evaluation or holdout metric is accepted until the source owner clarifies the canonical record/label mapping or a corrected release is obtained."
+}
