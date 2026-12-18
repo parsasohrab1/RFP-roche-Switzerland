@@ -58,6 +58,7 @@ A validation report must include protocol deviations, cohort flow, patient/site/
 
 ## 9. Current limitations and next actions
 
-The current IDRiD experiments used the official 413/103 train/test split. The 103-image holdout has already been used for comparisons and must not be reused for further tuning. The measured holdout macro-F1 was 0.1563 for the reported model families; the baseline had zero F1 for No-DR and Mild-DR classes. These results do not support clinical use.
+The current IDRiD experiments used the official 413/103 train/test split. The 103-image holdout has already been used for comparisons and must not be reused for further tuning. Previously reported holdout metrics have been withdrawn after an exact-image hash conflict with inconsistent labels was found across the split. No numeric holdout performance should be cited until the original-source image-to-label mapping is independently reconciled. These experiments do not support clinical use.
+
 
 Next actions: identify a legally accessible independent cohort; agree labels and patient/site grouping; obtain approvals; freeze a candidate model; pre-register the protocol and analysis plan; then conduct external evaluation. Until then, describe OphthaBridge as a research prototype only.
