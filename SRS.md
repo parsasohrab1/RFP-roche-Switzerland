@@ -13,7 +13,9 @@ FastAPI REST backend, SQLite local demo (PostgreSQL for deployment), responsive 
 - FR-07 Export aggregate/de-identified outputs only.
 - FR-08 Train/evaluate baseline models and save configuration/metrics.
 - FR-09 Record audit events.
-- FR-10 Provide dataset/model cards and limitations.\n- FR-11 Maintain an append-only dataset registry containing source, licence, SHA-256, record count, synthetic provenance, schema version and source-access timestamp.\n- FR-12 Restrict dataset registration to administrators; permit role-authorized users to view aggregate registry metadata; reject duplicate dataset keys.
+- FR-10 Provide dataset/model cards and limitations.
+- FR-11 Maintain an append-only dataset registry containing source, licence, SHA-256, record count, synthetic provenance, schema version and source-access timestamp.
+- FR-12 Restrict dataset registration to administrators; permit role-authorized users to view aggregate registry metadata; reject duplicate dataset keys.
 - FR-13 Allow authorized research users to create immutable, versioned cohort definitions using allowlisted clinical/imaging fields and typed criteria.
 - FR-14 Return aggregate-only cohort previews; suppress counts and completeness values for cohorts smaller than five records; never return patient-level rows.
 - FR-15 Restrict cohort creation to admin, clinician and analyst roles; permit viewer role to read saved definitions and aggregate previews.
