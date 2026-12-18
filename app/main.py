@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.quality import profile_dataframe
+from app.registry import router as registry_router
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "processed"
@@ -16,6 +17,7 @@ app = FastAPI(
 
 from app.security import router as auth_router
 app.include_router(auth_router)
+app.include_router(registry_router)
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 
 
