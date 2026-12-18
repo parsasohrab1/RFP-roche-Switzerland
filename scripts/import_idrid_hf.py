@@ -1,12 +1,19 @@
-"""Download IDRiD Parquet shards using Hugging Face's live Parquet API.
+"""Import IDRiD disease-grading data from the original Zenodo ZIP mirror.
 
-Only derived tabular metadata is exported; image payloads stay outside Git.
+The archive contains the original train/test directories and expert CSV labels.
+The mirror's Parquet conversion is intentionally not used for image extraction.
 """
-from pathlib import Path
-import datetime
+from __future__ import annotations
+
+import csv
 import hashlib
+import io
 import json
 import re
+import tempfile
+import zipfile
+from pathlib import Path
+from datetime import datetime, timezone
 
 import pandas as pd
 import requests
@@ -14,131 +21,150 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "processed"
 RAW = ROOT / "data" / "raw" / "idrid"
+IMAGE_OUT = RAW / "images"
 OUT.mkdir(parents=True, exist_ok=True)
-RAW.mkdir(parents=True, exist_ok=True)
+IMAGE_OUT.mkdir(parents=True, exist_ok=True)
 
-DATASET = "amin-nejad/idrid-disease-grading"
-API_URL = f"https://huggingface.co/api/datasets/{DATASET}/parquet"
+RECORD_ID = "17219542"
+EXPECTED_MD5 = "b9239a4b956021a1cf0225522f11f58f"
 EXPECTED_ROWS = {"train": 413, "test": 103}
+API = f"https://zenodo.org/api/records/{RECORD_ID}"
+HEADERS = {"User-Agent": "IDRiD-research-data-validation/1.0"}
 
 
-def get_split_urls(payload):
-    """Normalize the Hub API response across its config/split response shape."""
-    if not isinstance(payload, dict):
-        raise ValueError("Unexpected Hugging Face Parquet API response")
-    config = payload.get("default", payload)
-    if not isinstance(config, dict):
-        raise ValueError("No default dataset config in Parquet API response")
-    result = {}
-    for split in EXPECTED_ROWS:
-        urls = config.get(split)
-        if isinstance(urls, str):
-            urls = [urls]
-        if not isinstance(urls, list) or not urls:
-            raise ValueError(f"No Parquet URL returned for split: {split}")
-        if not all(isinstance(url, str) and url.startswith("https://") for url in urls):
-            raise ValueError(f"Invalid Parquet URL in split: {split}")
-        result[split] = urls
-    return result
+def normalize(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", value.lower())
 
 
-session = requests.Session()
-session.headers.update({"User-Agent": "PetroPalaToos-Roche-RFP-data-import/1.0"})
-api_response = session.get(API_URL, timeout=(20, 60))
-api_response.raise_for_status()
-split_urls = get_split_urls(api_response.json())
+def find_column(columns, candidates):
+    normalized = {normalize(c): c for c in columns}
+    for candidate in candidates:
+        if candidate in normalized:
+            return normalized[candidate]
+    raise ValueError(f"Required CSV column not found; columns={list(columns)}")
 
-frames = []
-downloads = {}
-image_root = RAW / "images"
-image_root.mkdir(parents=True, exist_ok=True)
-images_extracted = 0
-for split, urls in split_urls.items():
-    split_frames = []
-    downloads[split] = []
-    for shard_index, url in enumerate(urls):
-        filename = f"{split}-{shard_index:05d}-of-{len(urls):05d}.parquet"
-        path = RAW / filename
-        if not path.exists() or path.stat().st_size == 0:
-            with session.get(url, stream=True, timeout=(30, 240)) as response:
-                response.raise_for_status()
-                temp_path = path.with_suffix(".parquet.part")
-                with temp_path.open("wb") as target:
-                    for chunk in response.iter_content(8 * 1024 * 1024):
-                        if chunk:
-                            target.write(chunk)
-                temp_path.replace(path)
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        downloads[split].append({
-            "filename": filename, "sha256": digest,
-            "bytes": path.stat().st_size, "url": url,
-        })
-        frame = pd.read_parquet(path, engine="pyarrow")
-        if "image" in frame.columns:
-            def extract_image(item, row_index):
-                global images_extracted
-                if not isinstance(item, dict):
-                    return None
-                image_name = Path(str(item.get("path") or "")).name
-                image_bytes = item.get("bytes")
-                if image_name and isinstance(image_bytes, (bytes, bytearray)):
-                    suffix = Path(image_name).suffix.lower() or ".jpg"
-                    # Preserve split/shard identity: some Parquet splits reuse basenames.
-                    # A basename-only target can silently map test rows to train bytes.
-                    safe_name = f"{split}-{shard_index:05d}-{row_index:06d}-{Path(image_name).stem}{suffix}"
-                    target = image_root / safe_name
-                    if not target.exists():
-                        target.write_bytes(image_bytes)
-                    images_extracted += 1
-                    return safe_name
-                return image_name or None
 
-            frame["image_path"] = [
-                extract_image(item, row_index)
-                for row_index, item in enumerate(frame["image"].tolist())
-            ]
-            frame = frame.drop(columns=["image"])
-        frame["split"] = split
-        frame["dataset"] = "IDRiD"
-        frame["patient_id"] = None
-        frame["site_id"] = None
-        frame["is_synthetic"] = False
-        split_frames.append(frame)
-    split_frame = pd.concat(split_frames, ignore_index=True, sort=False)
-    if len(split_frame) != EXPECTED_ROWS[split]:
-        raise ValueError(
-            f"{split} row count mismatch: expected {EXPECTED_ROWS[split]}, "
-            f"got {len(split_frame)}"
-        )
-    frames.append(split_frame)
+def main():
+    response = requests.get(API, headers=HEADERS, timeout=(20, 60))
+    response.raise_for_status()
+    record = response.json()
+    if record.get("id") != int(RECORD_ID):
+        raise ValueError("Unexpected Zenodo record ID")
+    license_id = (record.get("metadata", {}).get("license") or {}).get("id")
+    target = next((f for f in record.get("files", [])
+                   if f.get("key") == "B. Disease Grading.zip"), None)
+    if not target:
+        raise ValueError("Original Disease Grading archive missing from Zenodo record")
+    archive_bytes = bytearray()
+    with requests.get(target["links"]["self"], headers=HEADERS, stream=True,
+                      timeout=(30, 300)) as r:
+        r.raise_for_status()
+        for chunk in r.iter_content(8 * 1024 * 1024):
+            if chunk:
+                archive_bytes.extend(chunk)
+    archive_md5 = hashlib.md5(archive_bytes).hexdigest()
+    if archive_md5 != EXPECTED_MD5:
+        raise ValueError(f"Zenodo archive MD5 mismatch: {archive_md5}")
 
-meta = pd.concat(frames, ignore_index=True, sort=False)
-meta["source_record_id"] = meta["split"].astype(str) + ":" + meta.groupby("split").cumcount().astype(str)
-metadata_path = OUT / "idrid_metadata.csv"
-meta.to_csv(metadata_path, index=False)
+    zf = zipfile.ZipFile(io.BytesIO(archive_bytes))
+    members = zf.namelist()
+    image_members = {"train": {}, "test": {}}
+    label_members = {}
+    for member in members:
+        normalized = member.replace("\\", "/")
+        if not normalized.lower().endswith(".jpg"):
+            if normalized.lower().endswith(".csv"):
+                label_members[Path(normalized).name.lower()] = member
+            continue
+        low = normalized.lower()
+        split = "train" if "training set/" in low else ("test" if "testing set/" in low else None)
+        if split:
+            image_members[split][Path(normalized).name.lower()] = member
 
-label_cols = [col for col in meta.columns if col.lower() in {"label", "class_label", "dr_grade", "dme_grade"}]
-distribution = {col: meta[col].value_counts(dropna=False).to_dict() for col in label_cols}
-manifest = {
-    "dataset": DATASET,
-    "original_source": "https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid",
-    "retrieval_mirror": f"https://huggingface.co/datasets/{DATASET}",
-    "parquet_api": API_URL,
-    "license": "CC-BY-4.0 as declared by mirror; verify original terms before redistribution",
-    "rows": len(meta),
-    "expected_split_rows": EXPECTED_ROWS,
-    "columns": list(meta.columns),
-    "label_distributions": distribution,
-    "shards": downloads,
-    "patient_id_available": False,
-    "site_id_available": False,
-    "images_extracted_to_runner_workspace": images_extracted,
-    "image_directory": "data/raw/idrid/images",
-    "image_bytes_committed_to_git": False,
-    "retrieved_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-    "metadata_sha256": hashlib.sha256(metadata_path.read_bytes()).hexdigest(),
-}
-(OUT / "idrid_manifest.json").write_text(
-    json.dumps(manifest, indent=2, ensure_ascii=False, default=str), encoding="utf-8"
-)
-print(json.dumps(manifest, indent=2, ensure_ascii=False, default=str))
+    if {k: len(v) for k, v in image_members.items()} != EXPECTED_ROWS:
+        raise ValueError(f"Original archive image counts mismatch: { {k: len(v) for k,v in image_members.items()} }")
+
+    label_paths = {}
+    for split in ("train", "test"):
+        token = "training" if split == "train" else "testing"
+        matches = [v for k, v in label_members.items() if token in k and "label" in k]
+        if len(matches) != 1:
+            raise ValueError(f"Could not uniquely locate {split} expert label CSV: {matches}")
+        label_paths[split] = matches[0]
+
+    rows, hashes = [], {"train": {}, "test": {}}
+    for split in ("train", "test"):
+        raw_csv = zf.read(label_paths[split]).decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(raw_csv))
+        image_col = find_column(reader.fieldnames, ["imageno", "imagenumber", "image"])
+        dr_col = find_column(reader.fieldnames, ["drgrade", "diseaseseveritygrade"])
+        dme_col = find_column(reader.fieldnames, ["riskofdme", "dmegrade", "dmerisk"])
+        seen = set()
+        for record_row in reader:
+            image_id = str(record_row[image_col]).strip()
+            image_name = Path(image_id).name.lower()
+            if not image_name.endswith(".jpg"):
+                image_name += ".jpg"
+            if image_name in seen:
+                raise ValueError(f"Duplicate image ID in {split} label CSV: {image_name}")
+            seen.add(image_name)
+            if image_name not in image_members[split]:
+                raise ValueError(f"Label has no image in original {split} folder: {image_name}")
+            member = image_members[split][image_name]
+            payload = zf.read(member)
+            digest = hashlib.sha256(payload).hexdigest()
+            hashes[split][image_name] = digest
+            safe_name = f"{split}-{image_name}"
+            (IMAGE_OUT / safe_name).write_bytes(payload)
+            rows.append({
+                "image_path": safe_name,
+                "label": int(record_row[dr_col]),
+                "dme_grade": int(record_row[dme_col]),
+                "split": split,
+                "dataset": "IDRiD",
+                "patient_id": None,
+                "site_id": None,
+                "is_synthetic": False,
+                "source_record_id": f"{split}:{image_id}",
+                "source_archive_member": member,
+                "source_label_csv": label_paths[split],
+                "image_sha256": digest,
+            })
+        if len(seen) != EXPECTED_ROWS[split]:
+            raise ValueError(f"{split} labels mismatch: {len(seen)}")
+        if seen != set(image_members[split]):
+            missing = sorted(set(image_members[split]) - seen)
+            raise ValueError(f"{split} archive images without labels: {missing[:10]}")
+
+    overlap = set(hashes["train"].values()) & set(hashes["test"].values())
+    if overlap:
+        raise ValueError(f"Original Zenodo archive itself contains {len(overlap)} exact cross-split duplicate image(s)")
+
+    frame = pd.DataFrame(rows)
+    output = OUT / "idrid_metadata.csv"
+    frame.to_csv(output, index=False)
+    manifest = {
+        "dataset": "IDRiD Disease Grading",
+        "original_source": "https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid",
+        "archive_source": f"https://zenodo.org/records/{RECORD_ID}",
+        "record_id": RECORD_ID,
+        "license_declared_by_zenodo": license_id,
+        "archive_file": target["key"],
+        "archive_md5_expected": EXPECTED_MD5,
+        "archive_md5_verified": archive_md5,
+        "rows": len(frame),
+        "split_rows": {k: int((frame.split == k).sum()) for k in EXPECTED_ROWS},
+        "cross_split_exact_duplicate_hashes": len(overlap),
+        "label_distributions": {k: {str(label): int(count) for label, count in frame.loc[frame.split == k, "label"].value_counts().sort_index().items()} for k in EXPECTED_ROWS},
+        "dme_grade_distributions": {k: {str(label): int(count) for label, count in frame.loc[frame.split == k, "dme_grade"].value_counts().sort_index().items()} for k in EXPECTED_ROWS},
+        "patient_id_available": False,
+        "site_id_available": False,
+        "metadata_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
+        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    (OUT / "idrid_manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(manifest, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
