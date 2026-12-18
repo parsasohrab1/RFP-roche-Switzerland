@@ -1,0 +1,71 @@
+# OphthaBridge AI — Performance Evaluation Report
+
+**Evaluation snapshot:** 2026-12-18  
+**Branch:** `main`  
+**Dataset:** IDRiD diabetic-retinopathy disease grading (real public images; not synthetic)  
+**Purpose:** Research baseline only. Not clinically validated and not for clinical use.
+
+## 1. Data actually used
+
+The committed IDRiD manifest records 516 real images retrieved from the Hugging Face mirror of IDRiD, with the original IEEE DataPort source recorded. The official split contains 413 training images and 103 test images. The images were extracted in the training workflow workspace; image bytes are not committed to Git. The metadata marks `is_synthetic=False`.
+
+The source metadata does not provide usable patient or site identifiers. Patient-grouped and site-grouped validation are therefore unavailable.
+
+## 2. Measured results on the official 103-image holdout
+
+| Model | Training-only 3-fold CV Macro-F1 | Holdout Accuracy | Holdout Balanced Accuracy | Holdout Macro-F1 |
+|---|---:|---:|---:|---:|
+| Pixel Logistic Regression baseline | Not reported | 0.2136 | 0.2040 | 0.1563 |
+| HOG + LinearSVC | 0.3098 | 0.2136 | 0.2040 | 0.1563 |
+| Ordinal HOG + LinearSVC | 0.3095 | 0.2136 | 0.2040 | 0.1563 |
+| Fundus Feature Fusion + SVC | 0.3345 | 0.2136 | 0.2040 | 0.1563 |
+
+Percent equivalents for the holdout: Accuracy **21.36%**, balanced accuracy **20.40%**, Macro-F1 **15.63%**.
+
+The feature-fusion model used 4,429 features. Its selected parameters were linear SVC, C=0.1, gamma='scale'. Training-only 3-fold CV fold Macro-F1 values were 0.3223, 0.3596 and 0.3217 (mean 0.3345; standard deviation 0.0217).
+
+HOG + LinearSVC selected C=0.01; ordinal HOG + LinearSVC selected C=0.01.
+
+## 3. Interpretation
+
+Model selection improved the cross-validation Macro-F1 relative to the reported holdout Macro-F1, but did **not** improve measured performance on the official test split. All three feature-based experiments report exactly the same holdout predictions as the pixel baseline (prediction agreement = 1.0). This must be treated as a diagnostic warning, not as evidence of successful optimization.
+
+The test split is small and imbalanced. The official holdout has also been used for earlier baseline comparisons, so it is not a pristine external validation cohort. The holdout must not be used for further tuning.
+
+## 4. MAE and RMSE
+
+MAE and RMSE are regression error metrics and are not appropriate primary metrics for this five-class categorical grading task. They are therefore **not applicable / not reported**, rather than zero or fabricated values. Appropriate classification metrics are Accuracy, Balanced Accuracy, Macro-F1, per-class precision/recall/F1 and the confusion matrix.
+
+## 5. Per-class holdout results
+
+| Grade | Support | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| No DR | 34 | 0.0000 | 0.0000 | 0.0000 |
+| Mild DR | 5 | 0.0000 | 0.0000 | 0.0000 |
+| Moderate DR | 32 | 0.2391 | 0.3438 | 0.2821 |
+| Severe DR | 19 | 0.2593 | 0.3684 | 0.3043 |
+| Proliferative DR | 13 | 0.1429 | 0.3077 | 0.1951 |
+
+The model failed to correctly identify any No-DR or Mild-DR cases in this holdout. This is a material safety limitation.
+
+## 6. Validation limitations and next work
+
+- Patient/site grouped validation: unavailable because source identifiers are absent.
+- External cohort validation: not performed.
+- Probability calibration, prospective testing and subgroup fairness analysis: not performed.
+- Clinical validation or diagnostic use: not authorized.
+- Investigate why all feature-based models reproduce the baseline predictions; verify image-to-label mapping, preprocessing, class encoding, prediction arrays and saved model/report provenance.
+- Any further model selection must use training-only nested/grouped validation where valid group identifiers exist. Obtain a new independently licensed external cohort for final evaluation; do not tune on the existing official holdout.
+
+## 7. Source artifacts in this repository
+
+- `data/processed/idrid_manifest.json`
+- `data/processed/idrid_metadata.csv`
+- `reports/idrid-baseline-metrics.json`
+- `reports/idrid-hog-svm-metrics.json`
+- `reports/idrid-ordinal-svm-metrics.json`
+- `reports/idrid-fundus-feature-fusion-cv.json`
+- `reports/idrid-baseline-summary.md`
+- `.github/workflows/idrid-image-baseline.yml`
+
+All numeric values above are transcribed from the committed evaluation artifacts. No additional metrics have been inferred or fabricated.
