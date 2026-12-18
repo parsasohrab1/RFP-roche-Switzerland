@@ -1,7 +1,6 @@
 """Append-only registry for dataset provenance metadata (no patient rows or files)."""
 from __future__ import annotations
 
-import hashlib
 import re
 from datetime import datetime, timezone
 
