@@ -5,13 +5,19 @@
 **Dataset:** IDRiD diabetic-retinopathy disease grading (real public images; not synthetic)  
 **Purpose:** Research baseline only. Not clinically validated and not for clinical use.
 
+> **Metric withdrawal (2026-12-18):** The previously reported 103-image holdout metrics are withdrawn. A reproducibility check found that the IDRiD importer used basename-only image paths; test images whose basenames overlapped the training split could reuse the already-written training image bytes. The advanced workflow detected 103 exact train/test hash overlaps and stopped. The importer has been corrected to namespace image files by split and shard. Do not cite the prior holdout Accuracy, Balanced Accuracy, Macro-F1, MAE or RMSE as valid performance until a clean rerun completes with zero cross-split hash overlap. Training-only CV values are also provisional pending the corrected full run.
+
 ## 1. Data actually used
 
 The committed IDRiD manifest records 516 real images retrieved from the Hugging Face mirror of IDRiD, with the original IEEE DataPort source recorded. The official split contains 413 training images and 103 test images. The images were extracted in the training workflow workspace; image bytes are not committed to Git. The metadata marks `is_synthetic=False`.
 
 The source metadata does not provide usable patient or site identifiers. Patient-grouped and site-grouped validation are therefore unavailable.
 
-## 2. Measured results on the official 103-image holdout
+## 2. Previously reported holdout results — withdrawn
+
+The numerical holdout values in the historical artifacts below are retained for audit traceability only and are **not valid performance results**. The image-path collision described above invalidates the previous test-image evaluation. The corrected workflow must regenerate all metrics from split-namespaced image files and verify zero exact-image hash overlap before any new result is reported.
+
+## 2A. Historical values (do not cite; withdrawn)
 
 | Model | Training-only CV Macro-F1 | Holdout Accuracy | Balanced Accuracy | Macro-F1 | Ordinal MAE* | Ordinal RMSE* |
 |---|---:|---:|---:|---:|---:|---:|
@@ -20,7 +26,7 @@ The source metadata does not provide usable patient or site identifiers. Patient
 | Ordinal HOG + LinearSVC | 0.3095 | 0.2136 | 0.2040 | 0.1563 | 1.4660 | 1.8034 |
 | Fundus Feature Fusion + SVC | 0.3345 | 0.2136 | 0.2040 | 0.1563 | 1.4660 | 1.8034 |
 
-Percent equivalents for the holdout: Accuracy **21.36%**, balanced accuracy **20.40%**, Macro-F1 **15.63%**.
+Historical percentages (withdrawn): Accuracy **21.36%**, balanced accuracy **20.40%**, Macro-F1 **15.63%**. These values must not be used in proposals, publications, or product claims.
 
 The feature-fusion model used 4,429 features. Its selected parameters were linear SVC, C=0.1, gamma='scale'. Training-only 3-fold CV fold Macro-F1 values were 0.3223, 0.3596 and 0.3217 (mean 0.3345; standard deviation 0.0217).
 
@@ -32,7 +38,7 @@ Model selection improved the cross-validation Macro-F1 relative to the reported 
 
 The test split is small and imbalanced. The official holdout has also been used for earlier baseline comparisons, so it is not a pristine external validation cohort. The holdout must not be used for further tuning.
 
-## 4. Ordinal MAE and RMSE
+## 4. Historical ordinal MAE and RMSE — withdrawn
 
 Because the five DR grades have a defined severity order, ordinal MAE and RMSE can be reported as **secondary descriptive metrics** by encoding grades 0–4 and comparing predicted versus reference grade indices. Calculated from the committed 103-image holdout confusion matrix:
 
@@ -41,7 +47,7 @@ Because the five DR grades have a defined severity order, ordinal MAE and RMSE c
 
 *These values assume equally spaced grade indices; that assumption is not a clinical utility function. They must not replace the primary classification metrics (Accuracy, Balanced Accuracy, Macro-F1, per-class sensitivity/precision/F1 and confusion matrix). The same values apply to the listed model families because their holdout prediction arrays were identical (agreement = 1.0).
 
-## 5. Per-class holdout results
+## 5. Historical per-class holdout results — withdrawn
 
 | Grade | Support | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
@@ -51,7 +57,7 @@ Because the five DR grades have a defined severity order, ordinal MAE and RMSE c
 | Severe DR | 19 | 0.2593 | 0.3684 | 0.3043 |
 | Proliferative DR | 13 | 0.1429 | 0.3077 | 0.1951 |
 
-The model failed to correctly identify any No-DR or Mild-DR cases in this holdout. This is a material safety limitation.
+The historical run failed to identify No-DR or Mild-DR cases, but the holdout image mapping was contaminated; this observation is not a valid estimate of model sensitivity.
 
 ## 6. Validation limitations and next work
 
@@ -59,7 +65,8 @@ The model failed to correctly identify any No-DR or Mild-DR cases in this holdou
 - External cohort validation: not performed.
 - Probability calibration, prospective testing and subgroup fairness analysis: not performed.
 - Clinical validation or diagnostic use: not authorized.
-- Investigate why all feature-based models reproduce the baseline predictions; verify image-to-label mapping, preprocessing, class encoding, prediction arrays and saved model/report provenance.
+- Re-run all holdout evaluation after the importer fix; require zero exact-image hash overlap and independently verify sample image-to-label mapping before publishing metrics.
+- Investigate why earlier feature-based models reproduced baseline predictions; verify image-to-label mapping, preprocessing, class encoding, prediction arrays and saved model/report provenance.
 - Any further model selection must use training-only nested/grouped validation where valid group identifiers exist. Obtain a new independently licensed external cohort for final evaluation; do not tune on the existing official holdout.
 
 ## 7. Source artifacts in this repository
