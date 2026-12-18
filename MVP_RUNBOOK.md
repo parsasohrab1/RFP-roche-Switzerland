@@ -21,7 +21,15 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 For PostgreSQL: docker compose up --build. Change all sample credentials/secrets before any deployment. Bootstrap first admin only with ALLOW_BOOTSTRAP_ADMIN=true; turn it off immediately after first account creation. API docs at /docs.
 
-## 5. PDF draft
+## 5. Security configuration
+
+- Local development may omit JWT_SECRET; the application generates an ephemeral secret and existing tokens become invalid after restart.
+- For any production-mode deployment set APP_ENV=production and provide JWT_SECRET with at least 32 bytes of cryptographically random material through the deployment secret manager. Startup fails if the secret is missing or too short.
+- Keep JWT_SECRET and DATABASE_URL out of source control and logs. Rotate secrets through a controlled deployment procedure.
+- Set ALLOW_BOOTSTRAP_ADMIN=true only for the initial administrator creation, then immediately remove or disable it.
+- Use HTTPS at the trusted reverse proxy, restrict database network access, and complete threat modelling, backup/restore testing, privacy review and penetration testing before a real institutional pilot.
+
+## 6. PDF draft
 python scripts/build_submission_pdf.py
 Output: artifacts/Roche_OphthaBridge_Submission_Draft.pdf
 
