@@ -83,7 +83,9 @@ for split, urls in split_urls.items():
                 image_bytes = item.get("bytes")
                 if image_name and isinstance(image_bytes, (bytes, bytearray)):
                     suffix = Path(image_name).suffix.lower() or ".jpg"
-                    safe_name = Path(image_name).stem + suffix
+                    # Preserve split/shard identity: some Parquet splits reuse basenames.
+                    # A basename-only target can silently map test rows to train bytes.
+                    safe_name = f"{split}-{shard_index:05d}-{Path(image_name).stem}{suffix}"
                     target = image_root / safe_name
                     if not target.exists():
                         target.write_bytes(image_bytes)
