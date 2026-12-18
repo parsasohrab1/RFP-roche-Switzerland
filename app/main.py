@@ -21,6 +21,7 @@ from app.security import router as auth_router
 app.include_router(auth_router)
 app.include_router(registry_router)
 app.include_router(cohorts_router)
+app.include_router(models_router)
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 
 
