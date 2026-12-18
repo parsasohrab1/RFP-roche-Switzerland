@@ -40,6 +40,7 @@ jobs:
           path: |
             artifacts/idrid/train_test_duplicate_image_audit.csv
             artifacts/idrid/train_test_duplicate_image_audit.json
+            artifacts/idrid/original_source_integrity.json
           if-no-files-found: ignore
           retention-days: 30
       - name: Prepare tracked report
