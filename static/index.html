@@ -177,6 +177,20 @@ document.querySelector("#load-cohorts").addEventListener("click", async () => {
       const row = el("div", "cohort-row");
       row.append(el("b", "", item.display_name + " · " + item.definition_version));
       row.append(el("small", "muted", item.cohort_key + " · " + item.dataset_file + " · " + item.criteria.length + " criteria"));
+      const previewButton = el("button", "", "Preview aggregate");
+      previewButton.addEventListener("click", async () => {
+        try {
+          const previewResponse = await fetch("/api/cohorts/" + encodeURIComponent(item.cohort_key) + "/preview", {headers:cohortHeaders()});
+          const preview = await previewResponse.json();
+          if (!previewResponse.ok) throw new Error(preview.detail || "Preview failed");
+          const count = preview.count_suppressed ? "suppressed (<5)" : preview.matching_records;
+          row.append(el("p", "muted", "Matching records: " + count + " · Match fraction: " +
+            (preview.match_fraction === null ? "suppressed" : preview.match_fraction)));
+        } catch (error) {
+          row.append(el("p", "warning", error.message));
+        }
+      });
+      row.append(previewButton);
       output.append(row);
     });
     if (!output.childElementCount) output.append(el("p", "muted", "No saved cohort definitions."));
