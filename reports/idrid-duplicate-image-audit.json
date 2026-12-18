@@ -13,7 +13,7 @@
     },
     {
       "source_record_id": "test:88",
-      "image_path": "test-00000-088-IDRiD_064.jpg",
+      "image_path": "test-00000-000088-IDRiD_064.jpg",
       "label": 3,
       "split": "test"
     }
