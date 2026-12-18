@@ -145,6 +145,9 @@ synthetic_confirmed = (
 evidence_tier = "synthetic_only" if synthetic_confirmed else "unverified_dataset"
 result = {
     "input": str(dataset_path),
+    "task": "binary classification: DME vs non-DME (all other diagnosis_code values)",
+    "positive_class": "DME",
+    "negative_class": "non-DME",
     "rows": int(len(df)),
     "class_counts": {str(k): int(v) for k, v in y.value_counts().sort_index().items()},
     "models": {},
@@ -156,6 +159,7 @@ result = {
         "python_version": platform.python_version(),
         "platform": platform.platform(),
         "synthetic_dataset_confirmed": bool(synthetic_confirmed),
+        "task_definition": "DME vs non-DME; diagnosis_code values other than DME are grouped as negative",
         "evidence_tier": evidence_tier,
         "metric_interpretation": (
             "Development diagnostics only; random holdout and internal CV are not "
