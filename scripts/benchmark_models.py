@@ -222,14 +222,17 @@ for name, estimator in models.items():
         "model_configuration": estimator.get_params(deep=False),
     }
 
-result["model_selection"] = select_research_candidate(result["validation"])\n\noutput_dir = Path("artifacts")
+result["model_selection"] = select_research_candidate(result["validation"])
+
+output_dir = Path("artifacts")
 output_dir.mkdir(exist_ok=True)
 (output_dir / "model_comparison.json").write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
 manifest = {
     "run_type": "model_benchmark",
     "provenance": result["provenance"],
     "model_names": list(result["models"]),
-    "validation_modes": {key: value["status"] for key, value in result["validation"].items()},\n    "model_selection": result["model_selection"],
+    "validation_modes": {key: value["status"] for key, value in result["validation"].items()},
+    "model_selection": result["model_selection"],
     "report_file": "model_comparison.json",
     "clinical_use": False,
 }
