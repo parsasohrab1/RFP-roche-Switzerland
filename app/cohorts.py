@@ -66,6 +66,10 @@ class Criterion(BaseModel):
             raise ValueError("Categorical fields support eq and in only")
         if kind == "numeric" and self.operator not in {"gte", "lte", "between"}:
             raise ValueError("Numeric fields support gte, lte and between only")
+        if kind == "category":
+            values = self.value if self.operator == "in" else [self.value]
+            if any(not isinstance(item, str) or len(item) > 120 for item in values):
+                raise ValueError("Categorical values must be strings of at most 120 characters")
         if self.operator == "in":
             if not isinstance(self.value, list) or not self.value or len(self.value) > 50:
                 raise ValueError("in requires a non-empty list of at most 50 values")
