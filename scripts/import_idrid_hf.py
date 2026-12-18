@@ -137,10 +137,48 @@ def main():
             raise ValueError(f"{split} archive images without labels: {missing[:10]}")
 
     overlap = set(hashes["train"].values()) & set(hashes["test"].values())
-    if overlap:
-        raise ValueError(f"Original Zenodo archive itself contains {len(overlap)} exact cross-split duplicate image(s)")
-
     frame = pd.DataFrame(rows)
+    integrity = {
+        "dataset": "IDRiD Disease Grading",
+        "record_id": RECORD_ID,
+        "archive_file": target["key"],
+        "archive_md5_expected": EXPECTED_MD5,
+        "archive_md5_verified": archive_md5,
+        "archive_checksum_verified": True,
+        "archive_image_counts": {k: len(v) for k, v in image_members.items()},
+        "label_row_counts": {k: int((frame.split == k).sum()) for k in EXPECTED_ROWS},
+        "cross_split_exact_duplicate_hashes": len(overlap),
+        "policy": "STOP: preserve official partitions; no silent deduplication, relabelling, or split reassignment",
+        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    if overlap:
+        audit = frame.loc[frame.image_sha256.isin(overlap), [
+            "source_record_id", "image_path", "label", "dme_grade", "split",
+            "source_archive_member", "source_label_csv", "image_sha256"
+        ]].sort_values(["image_sha256", "split"])
+        conflicts = []
+        for digest, group in audit.groupby("image_sha256"):
+            conflicts.append({
+                "sha256": digest,
+                "records": group[["source_record_id", "split", "label", "dme_grade"]].to_dict("records"),
+                "retinopathy_grade_conflict": bool(group.label.nunique() > 1),
+                "dme_grade_conflict": bool(group.dme_grade.nunique() > 1),
+            })
+        integrity["duplicate_audit"] = conflicts
+        integrity["affected_records"] = int(len(audit))
+        (ROOT / "artifacts" / "idrid").mkdir(parents=True, exist_ok=True)
+        audit.to_csv(ROOT / "artifacts" / "idrid" / "train_test_duplicate_image_audit.csv", index=False)
+        (ROOT / "artifacts" / "idrid" / "train_test_duplicate_image_audit.json").write_text(
+            json.dumps(integrity, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        (ROOT / "artifacts" / "idrid" / "original_source_integrity.json").write_text(
+            json.dumps(integrity, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        raise ValueError(
+            f"Original Zenodo archive contains {len(overlap)} exact cross-split duplicate image(s); "
+            "audit artifacts written; model evaluation blocked"
+        )
+
     output = OUT / "idrid_metadata.csv"
     frame.to_csv(output, index=False)
     manifest = {
