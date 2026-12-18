@@ -1,4 +1,4 @@
-from scripts.benchmark_models import select_research_candidate
+from app.model_selection import select_research_candidate
 
 
 def test_candidate_selection_requires_patient_grouped_validation():
