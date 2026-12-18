@@ -19,9 +19,8 @@ def generate(n_records: int = 1200, seed: int = 42) -> pd.DataFrame:
     visit_counts = np.ones(n_patients, dtype=int)
     extra = n_records - n_patients
     if extra > 0:
-        visit_counts[rng.choice(n_patients, size=extra, replace=True)] += 1
+        visit_counts += rng.multinomial(extra, np.full(n_patients, 1.0 / n_patients))
     patient_index = np.repeat(np.arange(n_patients), visit_counts)
-    patient_index = patient_index[:n_records]
     n = len(patient_index)
 
     patient_site = rng.choice(["SITE-A", "SITE-B", "SITE-C"], n_patients, p=[0.38, 0.34, 0.28])
