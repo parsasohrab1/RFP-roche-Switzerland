@@ -65,7 +65,7 @@ The historical run failed to identify No-DR or Mild-DR cases, but the holdout im
 - External cohort validation: not performed.
 - Probability calibration, prospective testing and subgroup fairness analysis: not performed.
 - Clinical validation or diagnostic use: not authorized.
-- Re-run all holdout evaluation after the importer fix; require zero exact-image hash overlap and independently verify sample image-to-label mapping before publishing metrics.
+- Re-run all holdout evaluation after the importer fix; require zero unexplained exact-image hash overlap; inspect the duplicate audit, verify label consistency and image-to-label mapping, and document any pre-specified exclusion before publishing metrics.
 - Investigate why earlier feature-based models reproduced baseline predictions; verify image-to-label mapping, preprocessing, class encoding, prediction arrays and saved model/report provenance.
 - Any further model selection must use training-only nested/grouped validation where valid group identifiers exist. Obtain a new independently licensed external cohort for final evaluation; do not tune on the existing official holdout.
 
