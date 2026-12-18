@@ -49,3 +49,9 @@ def test_registry_is_append_only_and_exposes_only_list_and_create_routes():
     assert ("/api/registry/datasets", ("POST",)) in paths
     assert not any(method in {"PUT", "PATCH", "DELETE"} for _, methods in paths for method in methods)
     assert DatasetRegistration.__tablename__ == "dataset_registry"
+
+def test_registry_rejects_non_http_source():
+    payload = valid_payload()
+    payload["source_uri"] = "file:///etc/passwd"
+    with pytest.raises(ValidationError):
+        DatasetRegistrationInput.model_validate(payload)
