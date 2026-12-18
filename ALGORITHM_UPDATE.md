@@ -16,6 +16,9 @@ For the diagnostic random split, the pipeline records AUROC, AUPRC, accuracy, ba
 
 Patient-level and site-level GroupKFold are attempted only if the corresponding identifiers exist, are complete, and contain at least two groups. Otherwise the mode is explicitly marked NOT_AVAILABLE. Missing group identifiers are never replaced with a random split and row-level data are not exported.
 
+## Synthetic development cohort correction (2026-12-18)
+The earlier synthetic generator sampled diagnosis independently of the input features. Its near-chance results therefore reflected a deliberately uninformative target, not a meaningful model comparison. The generator now creates explicitly artificial, diagnosis-conditional distributions for visual acuity, central subfield thickness and imaging modality, while retaining missingness, four diagnosis classes, site grouping and repeated patient visits. Patient IDs are included solely to enable patient-grouped internal splitting. Tests check reproducibility, patient-level label/site consistency and the direction of the generated feature relationships. These assumptions are illustrative, not fitted to patient data and must never be represented as clinical epidemiology or real-world performance.
+
 ## Reproducibility
 The run records dataset SHA-256, source commit, UTC timestamp, Python/platform, model names, validation availability, and synthetic/unverified evidence tier. CI uploads the JSON comparison and manifest as a 30-day artifact.
 
