@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "scripts/import_idrid_hf.py"
+      - "scripts/inspect_zenodo_idrid.py"
       - "scripts/train_idrid_advanced_cv.py"
       - "requirements.txt"
       - ".github/workflows/idrid-image-baseline.yml"
@@ -28,6 +29,8 @@ jobs:
           cache: pip
       - name: Install data and ML dependencies
         run: pip install "pandas>=2.2,<3" "pyarrow>=17,<24" "requests>=2.32,<3" "numpy>=1.26,<3" "scikit-learn>=1.5,<2" "Pillow>=10,<13" "joblib>=1.4,<2" "scikit-image>=0.24,<1"
+      - name: Inspect original IDRiD archive and checksum manifest
+        run: python scripts/inspect_zenodo_idrid.py
       - name: Download real IDRiD images and verify official split
         run: python scripts/import_idrid_hf.py
       - name: Select candidate models using training-only 5-fold CV and audit holdout once
