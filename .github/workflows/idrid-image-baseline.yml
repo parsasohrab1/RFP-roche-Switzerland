@@ -1,13 +1,9 @@
-name: IDRiD Real Image Baselines
+name: IDRiD Advanced Real-Image Evaluation
 on:
   push:
     branches: [main]
     paths:
       - "scripts/import_idrid_hf.py"
-      - "scripts/train_idrid_image_baseline.py"
-      - "scripts/train_idrid_hog_svm.py"
-      - "scripts/train_idrid_ordinal_svm.py"
-      - "scripts/train_idrid_feature_fusion_cv.py"
       - "scripts/train_idrid_advanced_cv.py"
       - "requirements.txt"
       - ".github/workflows/idrid-image-baseline.yml"
@@ -18,7 +14,7 @@ concurrency:
   group: idrid-real-image-baselines-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  train:
+  evaluate:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -32,111 +28,73 @@ jobs:
           cache: pip
       - name: Install data and ML dependencies
         run: pip install "pandas>=2.2,<3" "pyarrow>=17,<24" "requests>=2.32,<3" "numpy>=1.26,<3" "scikit-learn>=1.5,<2" "Pillow>=10,<13" "joblib>=1.4,<2" "scikit-image>=0.24,<1"
-      - name: Download official split metadata and extract fundus images
+      - name: Download real IDRiD images and verify official split
         run: python scripts/import_idrid_hf.py
-      - name: Train pixel baseline on official holdout
-        run: python scripts/train_idrid_image_baseline.py
-      - name: Train HOG and LinearSVC comparison on official split
-        run: python scripts/train_idrid_hog_svm.py
-      - name: Train ordinal HOG and LinearSVC comparison on official split
-        run: python scripts/train_idrid_ordinal_svm.py
-      - name: Run fundus feature-fusion cross-validation on training split only
-        run: python scripts/train_idrid_feature_fusion_cv.py
-      - name: Train advanced candidates with training-only cross-validation
+      - name: Select candidate models using training-only 5-fold CV and audit holdout once
         run: python scripts/train_idrid_advanced_cv.py
-      - name: Prepare tracked evaluation reports
+      - name: Prepare tracked report
         run: |
-          mkdir -p reports
-          cp artifacts/idrid/idrid_baseline_metrics.json reports/idrid-baseline-metrics.json
-          cp artifacts/idrid/idrid_hog_svm_metrics.json reports/idrid-hog-svm-metrics.json
-          cp artifacts/idrid/idrid_ordinal_svm_metrics.json reports/idrid-ordinal-svm-metrics.json
-          cp artifacts/idrid/idrid_fundus_feature_fusion_cv.json reports/idrid-fundus-feature-fusion-cv.json
           cp artifacts/idrid/idrid_advanced_cv_metrics.json reports/idrid-advanced-cv-metrics.json
           python - <<'PY'
           import json
           from pathlib import Path
-          base=json.loads(Path("reports/idrid-baseline-metrics.json").read_text())
-          hog=json.loads(Path("reports/idrid-hog-svm-metrics.json").read_text())
-          ordinal=json.loads(Path("reports/idrid-ordinal-svm-metrics.json").read_text())
-          fusion=json.loads(Path("reports/idrid-fundus-feature-fusion-cv.json").read_text())
-          b=base["metrics"]
-          h=hog["metrics"]
+          x=json.loads(Path("reports/idrid-advanced-cv-metrics.json").read_text())
           lines=[
-            "# IDRiD image models — evaluation report",
+            "# IDRiD advanced real-image evaluation",
             "",
-            "> Research experiments only. Not clinically validated and not for clinical use.",
+            "> Research only. The official holdout has prior exposure and is not independent external validation.",
             "",
-            "## Pixel logistic-regression baseline",
-            f"- Accuracy: {b['accuracy']:.4f}",
-            f"- Balanced accuracy: {b['balanced_accuracy']:.4f}",
-            f"- Macro-F1: {b['macro_f1']:.4f}",
+            f"- Real training images: {x['data_provenance']['real_images_train']}",
+            f"- Real holdout images: {x['data_provenance']['real_images_test']}",
+            f"- Feature count: {x['data_provenance']['feature_count']}",
+            f"- Exact train/test image hash overlap: {x['data_provenance']['train_test_exact_image_hash_overlap']}",
+            f"- Selected by training-only CV: {x['selected_model_by_training_cv_only']}",
             "",
-            "## HOG + LinearSVC",
-            f"- Training-only 3-fold CV macro-F1: {hog['selection']['best_cv_macro_f1']:.4f}",
-            f"- Holdout accuracy: {h['accuracy']:.4f}",
-            f"- Holdout balanced accuracy: {h['balanced_accuracy']:.4f}",
-            f"- Holdout macro-F1: {h['macro_f1']:.4f}",
-            f"- Prediction agreement with pixel baseline: {hog.get('comparison_to_pixel_baseline', {}).get('prediction_agreement', 'not available')}",
-            f"- Identical predictions to pixel baseline: {hog.get('comparison_to_pixel_baseline', {}).get('identical_predictions', 'not available')}",
+            "## Training-only five-fold CV",
             "",
-            "## Ordinal HOG + LinearSVC",
-            f"- Training-only 3-fold CV macro-F1: {ordinal['selection']['best_cv_macro_f1']:.4f}",
-            f"- Holdout accuracy: {ordinal['metrics']['accuracy']:.4f}",
-            f"- Holdout balanced accuracy: {ordinal['metrics']['balanced_accuracy']:.4f}",
-            f"- Holdout macro-F1: {ordinal['metrics']['macro_f1']:.4f}",
-            f"- Prediction agreement with pixel baseline: {ordinal.get('comparison_to_pixel_baseline', {}).get('prediction_agreement', 'not available')}",
-            "",
-            "## Fundus feature-fusion SVC (training-only model selection; one-time official holdout evaluation)",
-            f"- Features: {fusion['feature_count']}",
-            f"- Best parameters: {fusion['selection']['best_parameters']}",
-            f"- 3-fold CV macro-F1: {fusion['selection']['best_cv_macro_f1']:.4f}",
-            f"- Fold macro-F1: {fusion['selection']['fold_macro_f1']}",
-            f"- Holdout accuracy: {fusion['official_holdout_metrics']['accuracy']:.4f}",
-            f"- Holdout balanced accuracy: {fusion['official_holdout_metrics']['balanced_accuracy']:.4f}",
-            f"- Holdout macro-F1: {fusion['official_holdout_metrics']['macro_f1']:.4f}",
-            "- Official holdout evaluated once after training-only model selection; not used for tuning.",
-            "",
-            "## HOG/SVM selected parameters",
-            f"- {hog['selection']['best_parameters']}",
-            "",
-            "## Validation limitations",
-            "- Official holdout contains 103 images; dataset is small and imbalanced.",
-            "- Patient/site identifiers are absent, so grouped validation is unavailable.",
-            "- No external cohort, calibration, prospective or subgroup fairness validation.",
-            "- The same official holdout has been used for earlier baseline comparisons; this is not an external validation cohort.",
-            "- Neither experiment is approved or intended for clinical diagnosis.",
-            "",
-            "Metrics are reported as measured. No improvement claim is made unless supported by the holdout results."
+            "| Candidate | Macro-F1 mean | Macro-F1 SD |",
+            "|---|---:|---:|",
           ]
-          Path("reports/idrid-baseline-summary.md").write_text("\n".join(lines), encoding="utf-8")
+          for name, row in x["candidate_cv_results"].items():
+            lines.append(f"| {name} | {row['cv_macro_f1_mean']:.4f} | {row['cv_macro_f1_std']:.4f} |")
+          h=x["previously_exposed_holdout"]
+          lines += [
+            "",
+            "## Previously exposed official holdout (diagnostic only)",
+            "",
+            f"- Accuracy: {h['accuracy']:.4f}",
+            f"- Balanced accuracy: {h['balanced_accuracy']:.4f}",
+            f"- Macro-F1: {h['macro_f1']:.4f}",
+            f"- Prediction counts: {h['prediction_counts']}",
+            "",
+            "Do not use this holdout for model selection, tuning, or claims of independent generalization.",
+            "",
+            "## Limitations",
+            "",
+          ] + [f"- {v}" for v in x["limitations"]]
+          Path("reports/idrid-advanced-cv-summary.md").write_text("\n".join(lines)+"\n")
           PY
-      - name: Upload models and evaluation reports
+      - name: Upload models and reproducibility artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: idrid-real-image-baselines
+          name: idrid-advanced-real-image-evaluation
           path: |
-            artifacts/idrid/
+            artifacts/idrid/idrid_advanced_cv_metrics.json
+            artifacts/idrid/idrid_selected_training_cv_model.joblib
             data/processed/idrid_manifest.json
-            reports/idrid-baseline-*
-            reports/idrid-hog-svm-metrics.json
-            reports/idrid-ordinal-svm-metrics.json
-            reports/idrid-fundus-feature-fusion-cv.json
-            reports/idrid-advanced-cv-metrics.json
+            reports/idrid-advanced-cv-*
           if-no-files-found: error
           retention-days: 30
-      - name: Publish measured metrics to main
+      - name: Publish measured report to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/idrid-baseline-metrics.json reports/idrid-hog-svm-metrics.json reports/idrid-ordinal-svm-metrics.json reports/idrid-fundus-feature-fusion-cv.json reports/idrid-advanced-cv-metrics.json reports/idrid-baseline-summary.md
+          git add reports/idrid-advanced-cv-metrics.json reports/idrid-advanced-cv-summary.md
           if ! git diff --cached --quiet; then
-            git commit -m "Publish IDRiD model comparison metrics"
+            git commit -m "Publish advanced IDRiD real-image CV results"
           fi
-          # The importer creates temporary files; the artifact is already uploaded.
           git reset --hard HEAD
           git clean -fd
-          # Multiple workflow runs can publish the same report concurrently.
-          # Prefer this run's freshly measured metrics if the summary conflicts.
           for attempt in 1 2 3; do
             git fetch origin main
             if ! git rebase -X theirs origin/main; then
@@ -147,5 +105,5 @@ jobs:
               exit 0
             fi
           done
-          echo "Could not publish metrics after three attempts" >&2
+          echo "Could not publish evaluation report after three attempts" >&2
           exit 1
