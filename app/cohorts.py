@@ -1,7 +1,6 @@
 """Versioned, aggregate-only research cohort definitions."""
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
@@ -191,14 +190,15 @@ def create_cohort(
     return {
         **_serialize(row),
         "preview": {
-            "matching_records": int(len(selected)),
+            "matching_records": int(len(selected)) if len(selected) >= 5 else None,
             "dataset_records": int(len(frame)),
-            "match_fraction": round(float(len(selected) / len(frame)), 6) if len(frame) else 0.0,
+            "match_fraction": round(float(len(selected) / len(frame)), 6) if len(selected) >= 5 and len(frame) else None,
+            "count_suppressed": len(selected) < 5,
             "synthetic_status": (
-                bool(selected["is_synthetic"].all())
-                if "is_synthetic" in selected.columns and len(selected)
-                else "empty_or_unknown"
-            ),
+                True if len(selected) and selected["is_synthetic"].eq(True).all()
+                else False if len(selected) and selected["is_synthetic"].eq(False).all()
+                else "mixed_or_unknown"
+            ) if "is_synthetic" in selected.columns and len(selected) else "empty_or_unknown",
             "output_policy": "aggregate_only_no_patient_level_rows",
         },
     }
@@ -218,11 +218,12 @@ def preview_cohort(
     return {
         "cohort_key": row.cohort_key,
         "definition_version": row.definition_version,
-        "matching_records": int(len(selected)),
+        "matching_records": int(len(selected)) if len(selected) >= 5 else None,
         "dataset_records": int(len(frame)),
-        "match_fraction": round(float(len(selected) / len(frame)), 6) if len(frame) else 0.0,
+        "match_fraction": round(float(len(selected) / len(frame)), 6) if len(selected) >= 5 and len(frame) else None,
+        "count_suppressed": len(selected) < 5,
         "field_completeness": {
-            str(column): round(float(selected[column].notna().mean()), 6) if len(selected) else 0.0
+            str(column): round(float(selected[column].notna().mean()), 6) if len(selected) >= 5 else None
             for column in selected.columns
             if column not in {"record_id"}
         },
