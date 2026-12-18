@@ -55,6 +55,11 @@
       <div id="cohort-result" aria-live="polite" class="muted">No cohort action performed.</div>
       <div id="cohort-list"></div>
     </section>
+    <section class="panel" id="model-registry-panel">
+      <div class="heading"><h2>Model Registry & Evidence Status</h2><button id="load-models" type="button">Load model cards</button></div>
+      <p class="muted">Authenticated, metadata-only model cards. Evidence tiers describe recorded evidence fields; they are not independent certification or clinical approval.</p>
+      <div id="model-registry" aria-live="polite" class="muted">Enter the access token above, then load model cards.</div>
+    </section>
     <footer>Never enter identifiable patient data. Synthetic records are explicitly labelled. Public CSV upload is disabled. No output may be used for diagnosis, triage or treatment.</footer>
   </main>
 <script>
@@ -196,6 +201,39 @@ document.querySelector("#load-cohorts").addEventListener("click", async () => {
     if (!output.childElementCount) output.append(el("p", "muted", "No saved cohort definitions."));
   } catch (error) {
     output.append(el("p", "warning", error.message));
+  }
+});
+document.querySelector("#load-models").addEventListener("click", async () => {
+  const root = document.querySelector("#model-registry");
+  root.replaceChildren();
+  try {
+    const response = await fetch("/api/models", {headers:cohortHeaders()});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.detail || "Unable to load model cards (" + response.status + ")");
+    (payload.models || []).forEach(model => {
+      const card = el("div", "model-card");
+      card.append(el("h3", "", model.model_key + " · " + model.version));
+      card.append(el("p", "model-status", "Evidence tier: " + model.validation_status));
+      card.append(el("p", "muted", model.task + " · " + model.algorithm));
+      card.append(el("p", "muted", "Dataset: " + model.dataset_key + " · SHA-256: " + model.dataset_sha256));
+      card.append(el("p", "muted", "Code commit: " + model.code_commit + " · Split: " + model.split_strategy));
+      const metricEntries = Object.entries(model.metrics || {});
+      card.append(el("p", metricEntries.length ? "model-metrics" : "muted",
+        metricEntries.length ? "Recorded metrics: " + metricEntries.map(([key,value]) => key + " = " + value).join(" · ") : "No performance metrics recorded."));
+      card.append(el("p", "muted", "Limitations: " + model.limitations));
+      if (model.evidence_uri) {
+        const link = el("a", "", "Open evidence record");
+        link.href = model.evidence_uri;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        card.append(link);
+      }
+      card.append(el("small", "muted", "Research metadata only · Clinical use: disabled"));
+      root.append(card);
+    });
+    if (!root.childElementCount) root.append(el("p", "muted", "No model cards registered."));
+  } catch (error) {
+    root.append(el("p", "warning", error.message));
   }
 });
 function showError(error) {
