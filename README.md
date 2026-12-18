@@ -55,6 +55,7 @@ Historical metric JSON files are retained only for audit traceability and must n
 ## Product maturity and next-stage roadmap
 
 - [Product maturity assessment and release gates](PRODUCT_MATURITY_ROADMAP.md)\n- [Dataset registry API and governance guide](DATASET_REGISTRY.md)
+- [Research cohort builder API and governance guide](COHORT_BUILDER.md)
 - Aggregate quality profiling is available at /api/quality in the research dashboard. It reports dataset-level missingness, duplicate rows/identifiers and configured numeric range checks; it does not expose row-level patient data.
 
 ## External validation planning
