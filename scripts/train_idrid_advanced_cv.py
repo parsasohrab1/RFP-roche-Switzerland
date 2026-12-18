@@ -36,7 +36,7 @@ LABEL_NAMES = ["a_noDR", "b_mildDR", "c_moderateDR", "d_severeDR", "e_proDR"]
 
 def extract_features(path: Path) -> np.ndarray:
     with Image.open(path) as im:
-        rgb = np.asarray(im.convert("RGB").resize((96, 96), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+        rgb = np.asarray(im.convert("RGB").resize((64, 64), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
     gray = rgb2gray(rgb)
     green = rgb[:, :, 1]
     enhanced = equalize_adapthist(green, clip_limit=0.02)
@@ -103,28 +103,28 @@ def main():
     candidates = {
         "hog_lbp_svc": (
             Pipeline([("scale", StandardScaler()), ("model", SVC(class_weight="balanced"))]),
-            {"model__kernel": ["linear", "rbf"], "model__C": [0.1, 1, 10],
+            {"model__kernel": ["linear", "rbf"], "model__C": [0.1, 1],
              "model__gamma": ["scale"]},
         ),
         "hog_lbp_linear_svc": (
             Pipeline([("scale", StandardScaler()), ("model", LinearSVC(
                 class_weight="balanced", dual="auto", max_iter=20000, random_state=42))]),
-            {"model__C": [0.001, 0.01, 0.1, 1]},
+            {"model__C": [0.01, 0.1]},
         ),
         "extra_trees": (
-            ExtraTreesClassifier(n_estimators=500, class_weight="balanced",
+            ExtraTreesClassifier(n_estimators=150, class_weight="balanced",
                                  random_state=42, n_jobs=-1),
-            {"max_features": ["sqrt", 0.5], "min_samples_leaf": [1, 2, 4]},
+            {"max_features": ["sqrt"], "min_samples_leaf": [2, 4]},
         ),
         "random_forest": (
-            RandomForestClassifier(n_estimators=400, class_weight="balanced_subsample",
+            RandomForestClassifier(n_estimators=150, class_weight="balanced_subsample",
                                    random_state=42, n_jobs=-1),
-            {"max_features": ["sqrt", 0.5], "min_samples_leaf": [1, 2]},
+            {"max_features": ["sqrt"], "min_samples_leaf": [2, 4]},
         ),
         "logistic_regression": (
             Pipeline([("scale", StandardScaler()), ("model", LogisticRegression(
                 max_iter=5000, class_weight="balanced", random_state=42))]),
-            {"model__C": [0.01, 0.1, 1, 10]},
+            {"model__C": [0.1, 1]},
         ),
     }
 
