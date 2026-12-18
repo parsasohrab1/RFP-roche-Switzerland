@@ -13,7 +13,7 @@ from PIL import Image
 from skimage.color import rgb2gray, rgb2hsv
 from skimage.exposure import equalize_adapthist
 from skimage.feature import hog, local_binary_pattern
-from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier, HistGradientBoostingClassifier
+from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (accuracy_score, balanced_accuracy_score, classification_report,
     confusion_matrix, f1_score, mean_absolute_error, mean_squared_error)
