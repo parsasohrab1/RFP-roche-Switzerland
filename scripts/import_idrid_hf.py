@@ -75,7 +75,7 @@ for split, urls in split_urls.items():
         })
         frame = pd.read_parquet(path, engine="pyarrow")
         if "image" in frame.columns:
-            def extract_image(item):
+            def extract_image(item, row_index):
                 global images_extracted
                 if not isinstance(item, dict):
                     return None
@@ -85,7 +85,7 @@ for split, urls in split_urls.items():
                     suffix = Path(image_name).suffix.lower() or ".jpg"
                     # Preserve split/shard identity: some Parquet splits reuse basenames.
                     # A basename-only target can silently map test rows to train bytes.
-                    safe_name = f"{split}-{shard_index:05d}-{Path(image_name).stem}{suffix}"
+                    safe_name = f"{split}-{shard_index:05d}-{row_index:06d}-{Path(image_name).stem}{suffix}"
                     target = image_root / safe_name
                     if not target.exists():
                         target.write_bytes(image_bytes)
@@ -93,7 +93,10 @@ for split, urls in split_urls.items():
                     return safe_name
                 return image_name or None
 
-            frame["image_path"] = frame["image"].map(extract_image)
+            frame["image_path"] = [
+                extract_image(item, row_index)
+                for row_index, item in enumerate(frame["image"].tolist())
+            ]
             frame = frame.drop(columns=["image"])
         frame["split"] = split
         frame["dataset"] = "IDRiD"
