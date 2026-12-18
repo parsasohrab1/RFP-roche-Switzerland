@@ -59,7 +59,23 @@ Because the five DR grades have a defined severity order, ordinal MAE and RMSE c
 
 The historical run failed to identify No-DR or Mild-DR cases, but the holdout image mapping was contaminated; this observation is not a valid estimate of model sensitivity.
 
-## 6. Validation limitations and next work
+
+## 6A. Corrected-import audit result — evaluation blocked
+
+The corrected importer was executed in GitHub Actions run 50241110202 on commit 047bf3c0. The official 413/103 split and image download completed, but the advanced evaluation stopped at the cross-split exact-hash integrity gate. The uploaded audit artifact was retrieved and inspected.
+
+It contains **one exact duplicate hash affecting two records**:
+
+| Record | Source image name | Split | Numeric label |
+|---|---|---|---:|
+| train:0 | IDRiD_118.jpg | train | 0 |
+| test:88 | IDRiD_064.jpg | test | 3 |
+
+Both extracted payloads have SHA-256 505330878f4d4186a71b8001570100b82b6b05cb431e81e2c259d8c584314708. Thus the same exact image bytes are assigned different numeric labels in the mirror metadata. This is a material source image-to-label integrity conflict, not merely an identical basename or a harmless duplicate. The workflow correctly stopped; no new model metrics were produced or published. The two-row, non-identifying audit is preserved at reports/idrid-duplicate-image-audit.csv with its decision metadata in reports/idrid-duplicate-image-audit.json.
+
+**Required resolution:** compare both records against the original IDRiD source archive and authoritative annotations; verify whether the mirror has mismatched image payloads, labels, or record ordering. Do not infer the correct label from filename, alter labels, remove either record, or reassign a split without source evidence and a documented protocol. Until resolved, the current 103-image holdout is not eligible for performance reporting.
+
+## 7. Validation limitations and next work
 
 - Patient/site grouped validation: unavailable because source identifiers are absent.
 - External cohort validation: not performed.
@@ -69,7 +85,7 @@ The historical run failed to identify No-DR or Mild-DR cases, but the holdout im
 - Investigate why earlier feature-based models reproduced baseline predictions; verify image-to-label mapping, preprocessing, class encoding, prediction arrays and saved model/report provenance.
 - Any further model selection must use training-only nested/grouped validation where valid group identifiers exist. Obtain a new independently licensed external cohort for final evaluation; do not tune on the existing official holdout.
 
-## 7. Source artifacts in this repository
+## 8. Source artifacts in this repository
 
 - `data/processed/idrid_manifest.json`
 - `data/processed/idrid_metadata.csv`
