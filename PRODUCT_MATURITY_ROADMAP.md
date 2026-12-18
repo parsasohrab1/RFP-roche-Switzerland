@@ -14,7 +14,7 @@ OphthaBridge AI is a vendor-neutral ophthalmology data quality, interoperability
 |---|---|---|
 | Dataset ingestion | Offline public-data adapters and IDRiD import workflow | Research data only; source integrity investigation remains open |
 | Provenance | Dataset manifest, source references, shard checksums and synthetic flag | Manifest exists; original IDRiD archive-to-label reconciliation pending |
-| Data quality | Aggregate completeness, missingness, duplicate identifier/row and configured numeric range checks | Exposed through /api/quality; unit-tested, not yet validated against adjudicated hospital records |
+| Data quality | Aggregate completeness, missingness, duplicate identifier/row and configured numeric range checks | Exposed through /api/quality; unit-tested, not yet validated against adjudicated hospital records |\n| Dataset registry | Append-only SQL registry for dataset key, source, licence, SHA-256, record count, synthetic flag, schema version and access timestamp | Admin-only registration; role-protected aggregate listing; duplicate keys rejected; no patient-level data or file upload |
 | Cohort coverage | Aggregate field coverage API and dashboard | Descriptive only; no imputation or missing-value fabrication |
 | Synthetic demonstration | Deterministic 1,200-row synthetic cohort with explicit is_synthetic marker | Software testing/demo only; never evidence of clinical performance |
 | Image ML research | IDRiD baseline and feature experiments with reproducible workflow | Holdout metrics withdrawn due image-to-label integrity conflict; no valid current performance claim |
